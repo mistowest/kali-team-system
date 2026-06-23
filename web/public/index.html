@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-base" content="http://localhost:8000">
+    <title>CalangoTube</title>
+    <link rel="icon" href="/public/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header will be loaded dynamically -->
+        <header id="header"></header>
+
+        <!-- Main content -->
+        <main id="main-content">
+            <section class="hero">
+                <div class="hero-content">
+                    <h1>CalangoTube</h1>
+                    <p>Assista os melhores animes aqui</p>
+                    <a href="/login.html" class="btn btn-primary">Entrar</a>
+                    <a href="/cadastro.html" class="btn btn-secondary">Cadastrar</a>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer will be loaded dynamically -->
+        <footer id="footer"></footer>
+    </div>
+
+    <!-- JavaScript modules -->
+    <script type="module" src="/static/js/api/client.js"></script>
+    <script type="module" src="/static/js/api/auth.js"></script>
+    <script type="module" src="/static/js/state/authStore.js"></script>
+    <script type="module" src="/static/js/utils/sanitize.js"></script>
+    <script type="module" src="/static/js/utils/cookie.js"></script>
+    <script type="module" src="/static/js/utils/dom.js"></script>
+    <script type="module" src="/static/js/components/anime-card.js"></script>
+    <script type="module" src="/static/js/pages/index.page.js"></script>
+</body>
+</html>

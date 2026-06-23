@@ -1,62 +1,58 @@
 """
-Episode model representing individual episodes of anime series.
+Episode model for storing individual episodes of anime series.
 """
-from sqlalchemy import Integer, String, Text, Boolean, ForeignKey
+
+import uuid
+from sqlalchemy import Integer, Boolean, Text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
-from app.models.anime_model import Anime
-
 
 class Episode(Base):
-    """
-    Episode model representing a single episode of an anime.
+    """Episode model - stores individual episodes."""
 
-    Attributes:
-        anime_id: Foreign key to anime
-        numero: Episode number within the anime
-        url_midia_protegida: Protected URL to media file (never exposed directly)
-        premium_only: Whether episode requires premium subscription
-    """
     __tablename__ = "episodes"
 
+    # Foreign key to anime
     anime_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("animes.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
-        comment="Foreign key to anime"
+        index=True
     )
 
+    # Episode number within the anime
     numero: Mapped[int] = mapped_column(
         Integer,
-        nullable=False,
-        comment="Episode number within the anime"
+        nullable=False
     )
 
+    # Protected media URL (never exposed directly in API)
     url_midia_protegida: Mapped[str] = mapped_column(
-        String(500),
-        nullable=False,
-        comment="Protected URL to media file (never exposed directly in API)"
+        Text,
+        nullable=False
     )
 
+    # Thumbnail URL for preview
+    thumbnail_url: Mapped[Optional[str]] = mapped_column(
+        Text,
+        nullable=True,
+        default="https://calangotube.internal/default-thumbnail.png"
+    )
+
+    # Whether episode is premium-only
     premium_only: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
-        default=False,
-        comment="Whether episode requires premium subscription"
+        default=False
     )
 
-    # Constraints
+    # Table constraints
     __table_args__ = (
-        # Ensure unique episode number per anime
-        {'sqlite_autoincrement': True},
+        # Unique constraint: one episode number per anime
+        {'sqlite_on_conflict_abort': True},  # For SQLite compatibility
+        # In PostgreSQL: UniqueConstraint('anime_id', 'numero', name='uq_anime_numero')
     )
 
-    # Relationships
-    anime: Mapped["Anime"] = relationship("Anime", lazy="selectin")
-
-    # Reverse relationships (defined in other models)
-    # comments: Mapped[List["Comment"]] = relationship("Comment", back_populates="episodio")
-    # history: Mapped[List["History"]] = relationship("History", back_populates="episodio")
+    def __repr__(self) -> str:
+        return f"<Episode(id={self.id!r}, anime_id={self.anime_id!r}, numero={self.numero}, premium_only={self.premium_only!r})>"

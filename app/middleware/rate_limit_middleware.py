@@ -1,90 +1,83 @@
 """
-Rate limiting middleware to prevent abuse.
+Rate limiting middleware.
+Limits requests based on IP address and user ID.
 """
-from typing import Callable
+
+import time
+from typing import Dict, Tuple
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import Response, JSONResponse
-import time
-from collections import defaultdict
+from starlette.responses import Response
+from starlette.status import HTTP_429_TOO_MANY_REQUESTS
+from app.config.config import settings
 
+# In-memory storage for rate limiting (in production, use Redis)
+_rate_limit_store: Dict[str, Tuple[int, float]] = {}
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """
-    Rate limiting middleware that limits requests per client IP.
+    """Middleware to limit request rates."""
 
-    Different limits for different endpoints:
-    - Auth endpoints: More restrictive (5 attempts per minute)
-    - Other endpoints: Less restrictive (100 requests per minute)
-    """
-
-    def __init__(
-        self,
-        app,
-        auth_requests_per_minute: int = 5,
-        general_requests_per_minute: int = 100
-    ):
-        """
-        Initialize rate limiting middleware.
-
-        Args:
-            app: ASGI application
-            auth_requests_per_minute: Max requests per minute for auth endpoints
-            general_requests_per_minute: Max requests per minute for other endpoints
-        """
+    def __init__(self, app, requests_per_minute: int = 60):
         super().__init__(app)
-        self.auth_requests_per_minute = auth_requests_per_minute
-        self.general_requests_per_minute = general_requests_per_minute
-        self.auth_requests = defaultdict(list)
-        self.general_requests = defaultdict(list)
+        self.requests_per_minute = requests_per_minute
+        self.window_size = 60  # seconds
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        """
-        Process incoming request and apply rate limiting.
+    async def dispatch(self, request: Request, call_next):
+        # Skip rate limiting for certain paths if needed
+        if request.url.path in ["/docs", "/redoc", "/openapi.json"]:
+            return await call_next(request)
 
-        Args:
-            request: Incoming HTTP request
-            call_next: Next middleware/handler in chain
-
-        Returns:
-            Response: HTTP response
-        """
+        # Get client identifier (IP address)
         client_ip = request.client.host if request.client else "unknown"
-        path = request.url.path
+
+        # For authenticated endpoints, we might want to use user ID instead
+        # This would require extracting user from token, which is more complex
+        # For now, we'll use IP-based limiting for all endpoints
+
         current_time = time.time()
+        window_start = current_time - self.window_size
 
-        # Determine which rate limit to apply
-        is_auth_endpoint = path.startswith("/api/v1/auth/")
-        requests_per_minute = (
-            self.auth_requests_per_minute if is_auth_endpoint
-            else self.general_requests_per_minute
-        )
-        request_tracker = (
-            self.auth_requests if is_auth_endpoint
-            else self.general_requests
-        )
+        # Clean old entries
+        global _rate_limit_store
+        _rate_limit_store = {
+            k: v for k, v in _rate_limit_store.items()
+            if v[1] > window_start
+        }
 
-        # Clean old requests (older than 1 minute)
-        request_tracker[client_ip] = [
-            req_time for req_time in request_tracker[client_ip]
-            if current_time - req_time < 60
-        ]
+        # Get current count for this IP
+        if client_ip in _rate_limit_store:
+            request_count, first_request_time = _rate_limit_store[client_ip]
+            # If we're still in the same window
+            if first_request_time > window_start:
+                request_count += 1
+                _rate_limit_store[client_ip] = (request_count, first_request_time)
+            else:
+                # Window expired, reset counter
+                _rate_limit_store[client_ip] = (1, current_time)
+        else:
+            # First request in window
+            _rate_limit_store[client_ip] = (1, current_time)
 
-        # Check if rate limit exceeded
-        if len(request_tracker[client_ip]) >= requests_per_minute:
-            return JSONResponse(
-                status_code=429,
-                content={
-                    "success": False,
-                    "message": "Rate limit exceeded",
-                    "data": None,
-                    "errors": ["Too many requests, please try again later."]
-                }
+        # Check if limit exceeded
+        if _rate_limit_store[client_ip][0] > self.requests_per_minute:
+            return Response(
+                content='{"detail": "Rate limit exceeded"}',
+                status_code=HTTP_429_TOO_MANY_REQUESTS,
+                media_type="application/json"
             )
 
-        # Add current request time
-        request_tracker[client_ip].append(current_time)
-
-        # Process request
-        response = await call_next(request)
+        response: Response = await call_next(request)
         return response
+
+# Specialized rate limiting for auth endpoints
+class AuthRateLimitMiddleware(RateLimitMiddleware):
+    """Stricter rate limiting for authentication endpoints."""
+
+    def __init__(self, app):
+        super().__init__(app, requests_per_minute=settings.AUTH_RATE_LIMIT_PER_MINUTE if hasattr(settings, 'AUTH_RATE_LIMIT_PER_MINUTE') else 5)
+
+    async def dispatch(self, request: Request, call_next):
+        # Apply stricter limits only to auth endpoints
+        if request.url.path.startswith("/api/v1/auth/"):
+            return await super().dispatch(request, call_next)
+        return await call_next(request)

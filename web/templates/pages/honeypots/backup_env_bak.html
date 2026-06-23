@@ -1,0 +1,67 @@
+<!-- Honeypot: Fake .env backup -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backup .env - CalangoTube</title>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+  <style>
+    .env-content {
+      background-color: var(--color-bg-surface);
+      padding: 2rem;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      white-space: pre-wrap;
+      overflow-x: auto;
+      border: 1px dashed var(--color-bg-elevated);
+      margin: 2rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Backup de Configuração</h1>
+    <p>Arquivo de configuração encontrado durante varredura de segurança.</p>
+
+    <div class="env-content">
+# CalangoTube Environment Variables
+# WARNING: This is a backup file - DO NOT COMMIT TO VERSION CONTROL
+
+DATABASE_URL=postgresql+asyncpg://api_runtime_user:super_secret_password_123@db:5432/calangotube
+SECRET_KEY=super_secret_key_that_should_never_be_exposed_abcdef1234567890
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
+MEDIA_SIGNING_SECRET=another_super_secret_key_for_signing_media_urls
+MEDIA_BASE_URL=https://storage.secretdomain.com/protected
+
+# Email settings (for notifications)
+SMTP_TLS=true
+SMTP_PORT=587
+SMTP_HOST=email-secretdomain.com
+SMTP_USER=apikey
+SMTP_PASSWORD=SendGrid_API_KEY_here_xyz789
+EMAILS_FROM_EMAIL=no-reply@calangotube.com
+EMAILS_FROM_NAME=CalangoTube Notifications
+
+# API Keys (EXAMPLES - DO NOT USE IN PRODUCTION)
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+GOOGLE_API_KEY=AIzaSyBvWH6V0uO1SomeActualKeyThatLooksReal
+STRIPE_SECRET_KEY=sk_test_51ExampleSecretKeyThatLooksReal
+STRIPE_PUBLISHABLE_KEY=pk_test_51ExamplePublishableKeyThatLooksReal
+
+# Debug settings (NEVER ENABLE IN PRODUCTION)
+DEBUG=true
+LOG_LEVEL=DEBUG
+    </div>
+
+    <div class="text-center">
+      <a href="/" class="btn btn-secondary">Voltar ao site</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,20 +1,21 @@
 """
 Application configuration using Pydantic Settings.
-Loads configuration from environment variables and .env file.
+Loads environment variables from .env file.
 """
+
+# For pydantic v2, BaseSettings is in pydantic_settings
+# Field is still in pydantic
 try:
-    from pydantic import BaseSettings, PostgresDsn, Field
-except ImportError:
-    # For Pydantic v2
     from pydantic_settings import BaseSettings
-    from pydantic import PostgresDsn, Field
-from typing import Optional, List
+except ImportError:
+    # Fallback for older versions
+    from pydantic import BaseSettings
+
+from pydantic import Field
+from typing import Optional
 import secrets
 
-
 class Settings(BaseSettings):
-    """Application settings."""
-
     # Application
     APP_NAME: str = "CalangoTube"
     APP_VERSION: str = "1.0.0"
@@ -24,39 +25,39 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
+    # Database
+    DATABASE_URL: str = Field(
+        default="postgresql+asyncpg://postgres:postgres@localhost:5432/calangotube",
+        env="DATABASE_URL",
+        description="PostgreSQL connection URL (asyncpg)"
+    )
+
     # Security
-    SECRET_KEY: str = secrets.token_urlsafe(32)
-    ALGORITHM: str = "HS256"
+    SECRET_KEY: str = Field(
+        default_factory=lambda: secrets.token_urlsafe(32),
+        env="SECRET_KEY",
+        description="Secret key for JWT encoding/decoding"
+    )
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    MEDIA_SIGNING_SECRET: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="MEDIA_SIGNING_SECRET",
+        description="Secret for signing media URLs"
+    )
 
-    # Database
-    POSTGRES_SERVER: str = "db"
-    POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "postgres"
-    POSTGRES_DB: str = "calangotube"
-    POSTGRES_PORT: int = 5432
+    # Media storage
+    MEDIA_BASE_URL: str = Field(
+        default="http://localhost:8000/storage",
+        env="MEDIA_BASE_URL",
+        description="Base URL for media storage"
+    )
 
-    @property
-    def DATABASE_URL(self) -> PostgresDsn:
-        return PostgresDsn.build(
-            scheme="postgresql+asyncpg",
-            username=self.POSTGRES_USER,
-            password=self.POSTGRES_PASSWORD,
-            host=self.POSTGRES_SERVER,
-            port=self.POSTGRES_PORT,
-            path=self.POSTGRES_DB,
-        )
+    # CORS origins
+    BACKEND_CORS_ORIGINS: list[str] = []
 
-    # Redis (for rate limiting, if implemented)
-    REDIS_HOST: str = "redis"
-    REDIS_PORT: int = 6379
-
-    # Media storage (placeholder for external storage)
-    MEDIA_STORAGE_URL: Optional[str] = None
-    MEDIA_STORAGE_ACCESS_KEY: Optional[str] = None
-    MEDIA_STORAGE_SECRET_KEY: Optional[str] = None
-    MEDIA_STORAGE_BUCKET: Optional[str] = None
+    # Project URLs
+    FRONTEND_URL: str = "http://localhost:3000"
 
     # Email settings (for notifications)
     SMTP_TLS: bool = True
@@ -65,7 +66,11 @@ class Settings(BaseSettings):
     SMTP_USER: Optional[str] = None
     SMTP_PASSWORD: Optional[str] = None
     EMAILS_FROM_EMAIL: Optional[str] = None
-    EMAILS_FROM_NAME: Optional[str] = Field(default="CalangoTube")
+    EMAILS_FROM_NAME: Optional[str] = None
+
+    # Logging
+    LOG_LEVEL: str = "INFO"
+    LOG_FORMAT: str = "json"
 
     # Testing
     TESTING: bool = False
@@ -73,8 +78,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "ignore"  # Ignore extra fields from environment
 
-
-def get_settings() -> Settings:
-    """Get application settings."""
-    return Settings()
+# Create settings instance
+settings = Settings()

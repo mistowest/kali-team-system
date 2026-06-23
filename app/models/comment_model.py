@@ -1,68 +1,54 @@
 """
-Comment model representing user comments on episodes.
+Comment model for storing user comments on episodes.
 """
-from sqlalchemy import String, Text, ForeignKey
+
+import uuid
+from sqlalchemy import Text, DateTime
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
-from app.models.episode_model import Episode
-from app.models.user_model import User
 
+class Comentario(Base):
+    """Comment model - stores user comments on episodes."""
 
-class Comment(Base):
-    """
-    Comment model for user comments on episodes.
-
-    Attributes:
-        episodio_id: Foreign key to episode
-        usuario_id: Foreign key to user who made the comment
-        texto: Comment text (sanitized before storage)
-        aprovado_em: Timestamp when comment was approved (nullable)
-        moderado_por: Foreign key to moderator who approved the comment (nullable)
-    """
     __tablename__ = "comentarios"
 
+    # Foreign keys
     episodio_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("episodes.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
-        comment="Foreign key to episode"
+        index=True
     )
 
     usuario_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("usuarios.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
-        comment="Foreign key to user who made the comment"
+        index=True
     )
 
+    # Comment text (will be sanitized before persistence)
     texto: Mapped[str] = mapped_column(
         Text,
-        nullable=False,
-        comment="Comment text (sanitized before persistence)"
+        nullable=False
     )
 
-    aprovado_em: Mapped[Optional[datetime]] = mapped_column(
+    # Moderation fields
+    aprovado_em: Mapped[Optional[DateTime]] = mapped_column(
         DateTime(timezone=True),
-        nullable=True,
-        comment="Timestamp when comment was approved by moderator"
+        nullable=True
     )
 
     moderado_por: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("usuarios.id"),
-        nullable=True,
-        comment="Foreign key to moderator who approved the comment"
+        nullable=True
     )
 
-    # Relationships
-    episodio: Mapped["Episode"] = relationship("Episode", lazy="selectin")
-    usuario: Mapped["User"] = relationship("User", lazy="selectin")
-    moderador: Mapped[Optional["User"]] = relationship(
-        "User",
-        foreign_keys=[moderado_por],
-        lazy="selectin"
+    # Table constraints
+    __table_args__ = (
+        # Foreign key constraints with CASCADE delete
+        # In PostgreSQL these would be defined explicitly
     )
+
+    def __repr__(self) -> str:
+        return f"<Comentario(id={self.id!r}, episodio_id={self.episodio_id!r}, usuario_id={self.usuario_id!r})>"

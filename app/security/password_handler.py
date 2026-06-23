@@ -1,11 +1,11 @@
 """
-Password hashing and verification using bcrypt.
+Password hashing and verification using Passlib with Bcrypt.
 """
+
 from passlib.context import CryptContext
 
 # CryptContext for password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 def get_password_hash(password: str) -> str:
     """
@@ -15,20 +15,19 @@ def get_password_hash(password: str) -> str:
         password: Plain text password
 
     Returns:
-        str: Hashed password
+        Hashed password string
     """
     return pwd_context.hash(password)
 
-
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
-    Verify a plain text password against its hash.
+    Verify a plain password against its hash.
 
     Args:
-        plain_password: Plain text password to verify
-        hashed_password: Hashed password to check against
+        plain_password: Plain text password
+        hashed_password: Hashed password from database
 
     Returns:
-        bool: True if password matches, False otherwise
+        True if password matches, False otherwise
     """
     return pwd_context.verify(plain_password, hashed_password)

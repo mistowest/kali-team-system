@@ -1,40 +1,38 @@
 """
 Pydantic schemas for comment-related requests and responses.
 """
-from datetime import datetime
-from typing import Optional
+
 from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import datetime
 
-
-class CommentBase(BaseModel):
-    """Base comment schema."""
-    texto: str = Field(..., min_length=1, max_length=2000, description="Comment text")
-
-
-class CommentCreate(CommentBase):
-    """Comment creation request schema."""
-    episodio_id: str = Field(..., description="Foreign key to episode")
-
-
-class CommentUpdate(BaseModel):
-    """Comment update request schema."""
-    texto: Optional[str] = Field(None, min_length=1, max_length=2000)
-
-
-class CommentResponse(CommentBase):
-    """Comment response schema."""
+# Comment response
+class CommentResponse(BaseModel):
     id: str
-    episodio_id: str
-    usuario_id: str
+    texto: str
+    aprovado_em: Optional[datetime] = None
     criado_em: datetime
     atualizado_em: datetime
-    aprovado_em: Optional[datetime] = None
-    moderado_por: Optional[str] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
+# Comment create request
+class CommentCreate(BaseModel):
+    texto: str = Field(..., min_length=1, max_length=1000, example="Great episode!")
 
+# Comment update request (for editing own comment)
+class CommentUpdate(BaseModel):
+    texto: str = Field(..., min_length=1, max_length=1000)
+
+# Comment moderation request (for moderator/super_admin)
 class CommentModerate(BaseModel):
-    """Comment moderation request schema."""
-    aprovado: bool = Field(..., description="Whether to approve or reject the comment")
+    aprovado: bool = Field(..., example=True)
+    # moderado_por is set by the service from authenticated user
+
+# Comment list response (for episode's comments)
+class CommentListResponse(BaseModel):
+    comentarios: list[CommentResponse]
+    total: int
+    page: int
+    page_size: int
