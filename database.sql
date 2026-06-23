@@ -67,6 +67,7 @@ CREATE TABLE app_internal.animes (
     titulo varchar(255) NOT NULL,
     sinopse text,
     tags text[] DEFAULT '{}',
+    capa_url text DEFAULT 'https://calangotub.internal/default-cover.png',
     status_disponibilidade varchar(30) NOT NULL DEFAULT 'available' CHECK (status_disponibilidade IN ('available', 'coming_soon', 'unavailable')),
     criado_em timestamptz DEFAULT now() NOT NULL,
     atualizado_em timestamptz DEFAULT now() NOT NULL
@@ -77,6 +78,7 @@ CREATE TABLE app_internal.episodes (
     anime_id uuid NOT NULL REFERENCES app_internal.animes(id) ON DELETE CASCADE,
     numero integer NOT NULL,
     url_midia_protegida text NOT NULL,
+    thumbnail_url text DEFAULT 'https://calangotub.internal/default-thumb.png',
     premium_only boolean NOT NULL DEFAULT false,
     criado_em timestamptz DEFAULT now() NOT NULL,
     UNIQUE (anime_id, numero)
