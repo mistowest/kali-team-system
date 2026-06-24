@@ -155,16 +155,16 @@ async def honeypot_admin_login(
     )
 
 
-@router.get("/backup/.env.bak", response_class=HTMLResponse)
-async def honeypot_env_backup(
-    request: Request,
-    templates: Jinja2Templates = Depends(get_templates)
-):
-    """Serve a honeypot fake .env backup."""
-    return templates.TemplateResponse(
-        "pages/honeypots/backup_env_bak.html",
-        {"request": request}
-    )
+#@router.get("/backup/.env.bak", response_class=HTMLResponse)
+#async def honeypot_env_backup(
+#    request: Request,
+#    templates: Jinja2Templates = Depends(get_templates)
+#):
+#    """Serve a honeypot fake .env backup."""
+#    return templates.TemplateResponse(
+#        "pages/honeypots/backup_env_bak.html",
+#        {"request": request}
+#    )
 
 @router.get("/backup/.env.bak")
 async def honeypot_env_backup():
