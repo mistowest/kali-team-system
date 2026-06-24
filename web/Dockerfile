@@ -5,7 +5,6 @@ FROM nginx:1.27-alpine
 RUN rm -rf /usr/share/nginx/html/*
 
 # Copy frontend static assets
-COPY public /usr/share/nginx/html/public
 COPY static /usr/share/nginx/html/static
 COPY templates /usr/share/nginx/html/templates
 # Copy HTML pages to root for nginx routing
