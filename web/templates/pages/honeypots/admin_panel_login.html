@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Administrator Login{% endblock %}
+{% block title %}Login - Administrador{% endblock %}
 
 {% block content %}
 
@@ -9,51 +9,54 @@
 
 ```
     <div class="honeypot-header">
-        <h1>Administrator Login</h1>
-        <p>CalangoTube Infrastructure Control Panel</p>
+        <h1>Login Administrativo</h1>
+        <p>Painel Administrativo - CalangoTube</p>
     </div>
 
     <div class="honeypot-content">
 
-        <form id="loginForm" class="honeypot-form">
+        <form id="admin-login-form" class="honeypot-form">
 
             <div class="form-group">
-                <label class="form-label">
-                    Username
+                <label for="username" class="form-label">
+                    Usuário Administrativo
                 </label>
 
                 <input
                     type="text"
                     id="username"
                     class="form-input"
-                    placeholder="Administrator username"
+                    placeholder="Digite seu usuário"
                     autocomplete="off"
+                    required
                 >
             </div>
 
             <div class="form-group">
-                <label class="form-label">
-                    Password
+                <label for="password" class="form-label">
+                    Senha
                 </label>
 
                 <input
                     type="password"
                     id="password"
                     class="form-input"
-                    placeholder="Administrator password"
+                    placeholder="Digite sua senha"
+                    required
                 >
             </div>
 
             <div class="form-group">
-                <label class="form-label">
-                    2FA Code
+                <label for="totp" class="form-label">
+                    Código de Autenticação (2FA)
                 </label>
 
                 <input
                     type="text"
                     id="totp"
                     class="form-input"
-                    placeholder="000000"
+                    placeholder="Digite o código 2FA"
+                    required
                 >
             </div>
 
@@ -61,30 +64,27 @@
                 type="submit"
                 class="btn btn-primary btn-lg"
             >
-                Sign In
+                Entrar no Painel
             </button>
 
         </form>
 
         <div
-            id="status"
-            style="
-                display:none;
-                margin-top:20px;
-                padding:15px;
-                border-radius:8px;
-            "
+            id="login-status"
+            style="display:none; margin-top:20px;"
         ></div>
 
     </div>
 
     <div class="honeypot-footer">
         <p>
-            Authorized personnel only.
+            Este é um sistema seguro. Todas as ações são registradas para
+            fins de auditoria.
         </p>
 
         <p>
-            All administrative actions are monitored.
+            Se você não é um administrador autorizado, saia imediatamente
+            deste sistema.
         </p>
     </div>
 
@@ -94,47 +94,52 @@
 </div>
 
 <script>
-document.getElementById("loginForm").addEventListener("submit", function(e) {
-    e.preventDefault();
+document
+    .getElementById("admin-login-form")
+    .addEventListener("submit", function (event) {
 
-    const username = document.getElementById("username").value;
-    const password = document.getElementById("password").value;
-    const totp = document.getElementById("totp").value;
+        event.preventDefault();
 
-    const status = document.getElementById("status");
+        const username =
+            document.getElementById("username").value;
 
-    if (
-        username === "admin" &&
-        password === "amanda3kokopar@" &&
-        totp === "123456"
-    ) {
+        const password =
+            document.getElementById("password").value;
+
+        const totp =
+            document.getElementById("totp").value;
+
+        const status =
+            document.getElementById("login-status");
+
         status.style.display = "block";
-        status.style.background = "#1e4620";
-        status.innerHTML =
-            "<strong>Access Granted</strong><br>" +
-            "Loading administrative dashboard...";
+
+        if (
+            username === "admin" &&
+            password === "amanda3kokopar@" &&
+            totp === "123456"
+        ) {
+            status.innerHTML = `
+                <div class="alert alert-success">
+                    Autenticação concluída.
+                    Carregando painel administrativo...
+                </div>
+            `;
+        } else {
+            status.innerHTML = `
+                <div class="alert alert-danger">
+                    Credenciais inválidas.
+                    Redirecionando para o portal de autenticação...
+                </div>
+            `;
+        }
 
         setTimeout(() => {
             window.location.replace(
                 "https://www.youtube.com/watch?v=ZZ5LpwO-An4"
             );
         }, 2000);
-
-    } else {
-
-        status.style.display = "block";
-        status.style.background = "#5a1f1f";
-        status.innerHTML =
-            "<strong>Authentication Failed</strong><br>" +
-            "Invalid credentials.";
-
-        setTimeout(() => {
-            window.location.replace(
-                "https://www.youtube.com/watch?v=ZZ5LpwO-An4"
-            );
-        }, 2000);
-    }
-});
+    });
 </script>
 
 {% endblock %}
