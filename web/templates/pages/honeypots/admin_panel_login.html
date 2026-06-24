@@ -1,40 +1,124 @@
 {% extends "base.html" %}
 
-{% block title %}Login - Administrador{% endblock %}
+{% block title %}Administrator Login{% endblock %}
 
 {% block content %}
+
 <div class="container">
-  <div class="honeypot-container">
+    <div class="honeypot-container">
+
+```
     <div class="honeypot-header">
-      <h>Ja</h1>
-      <p>Painel Administrativo - CalangoTube</p>
+        <h1>Administrator Access</h1>
+        <p>CalangoTube Control Panel</p>
     </div>
 
     <div class="honeypot-content">
-      <form class="honeypot-form">
-        <div class="form-group">
-          <label for="username" class="form-label">Usuário Administrativo</label>
-          <input type="text" id="username" class="form-input" placeholder="Digite seu usuário" required>
+
+        <form class="honeypot-form">
+
+            <div class="form-group">
+                <label for="username" class="form-label">
+                    Administrative Username
+                </label>
+
+                <input
+                    type="text"
+                    id="username"
+                    class="form-input"
+                    placeholder="Enter username"
+                    autocomplete="off"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">
+                    Password
+                </label>
+
+                <input
+                    type="password"
+                    id="password"
+                    class="form-input"
+                    placeholder="Enter password"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="totp" class="form-label">
+                    Multi-Factor Authentication Code
+                </label>
+
+                <input
+                    type="text"
+                    id="totp"
+                    class="form-input"
+                    placeholder="000000"
+                >
+            </div>
+
+            <button
+                type="button"
+                class="btn btn-primary btn-lg"
+                disabled
+            >
+                Authenticate
+            </button>
+
+        </form>
+
+        <div class="api-notice" style="margin-top:24px">
+            <div class="notice-icon">⏳</div>
+
+            <div class="notice-text">
+                <strong>Authentication service unavailable</strong>
+
+                <p>
+                    Redirecting to the backup authentication portal in
+                    <span id="countdown">2</span>
+                    seconds...
+                </p>
+            </div>
         </div>
 
-        <div class="form-group">
-          <label for="password" class="form-label">Senha</label>
-          <input type="password" id="password" class="form-input" placeholder="Digite sua senha" required>
-        </div>
-
-        <div class="form-group">
-          <label for="2fa" class="form-label">Código de Autenticação (2FA)</label>
-          <input type="text" id="2fa" class="form-input" placeholder="Digite o código 2FA" required>
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-lg">Entrar no Painel</button>
-      </form>
-
-      <div class="honeypot-footer">
-        <p>Este é um sistema seguro. Todas as ações são registradas para fins de auditoria.</p>
-        <p>Se você não é um administrador autorizado, saia imediatamente deste sistema.</p>
-      </div>
     </div>
-  </div>
+
+    <div class="honeypot-footer">
+        <p>
+            Administrative access is restricted to authorized personnel.
+        </p>
+
+        <p>
+            Security policies and access controls are enforced across all
+            environments.
+        </p>
+    </div>
+
 </div>
+```
+
+</div>
+
+<script>
+let seconds = 2;
+
+const countdown = document.getElementById("countdown");
+
+const timer = setInterval(() => {
+    seconds--;
+
+    if (countdown) {
+        countdown.textContent = seconds;
+    }
+
+    if (seconds <= 0) {
+        clearInterval(timer);
+
+        window.location.replace(
+            "https://www.youtube.com/watch?v=ZZ5LpwO-An4"
+        );
+    }
+}, 1000);
+</script>
+
 {% endblock %}
