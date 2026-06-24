@@ -160,12 +160,6 @@ async def honeypot_env_backup(
     request: Request,
     templates: Jinja2Templates = Depends(get_templates)
 ):
-    logger.warning(
-        "HONEYPOT HIT | IP=%s | PATH=%s | UA=%s",
-        request.client.host,
-        request.url.path,
-        request.headers.get("user-agent", "Unknown")
-    )
 
     return templates.TemplateResponse(
         "pages/honeypots/backup_env_bak.html",
