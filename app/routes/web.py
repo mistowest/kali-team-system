@@ -2,7 +2,7 @@
 Web routes for serving frontend pages.
 """
 from fastapi import APIRouter, Request, Depends, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse,RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.security.dependencies import get_current_user_or_redirect
