@@ -1,23 +1,39 @@
-// API client with automatic token refresh
-// web/static/js/api/client.js/api/client.js
+// API Base URL configuration.
+// Use same-origin so both deployments work:
+// - http://localhost:4321 -> Nginx proxies /api/* to the backend
+// - http://localhost:8000 -> FastAPI serves /api/* directly
+const API_BASE = window.location.origin;
 
 let refreshPromise = null;
-const API_BASE = document.querySelector('meta[name="api-base"]')?.content ?? 'http://localhost:8000';
 
 async function apiFetch(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const requestPath = path.startsWith('/') ? path : `/${path}`;
+  const headers = { ...(options.headers || {}) };
+
+  if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const res = await fetch(`${API_BASE}${requestPath}`, {
     ...options,
-    credentials: 'include', // envia cookies HttpOnly automaticamente
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+    credentials: 'include',
+    headers,
   });
 
-  if (res.status !== 401) return res;
+  if (res.status !== 401) {
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`API request failed: ${res.status} ${res.statusText} ${requestPath} ${body}`);
+    }
+    return res;
+  }
 
-  // Evita múltiplos refreshes simultâneos (fila implícita via promise compartilhada)
   refreshPromise ??= fetch(`${API_BASE}/api/v1/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
-  }).finally(() => { refreshPromise = null; });
+  }).finally(() => {
+    refreshPromise = null;
+  });
 
   const refreshRes = await refreshPromise;
   if (!refreshRes.ok) {
@@ -25,11 +41,19 @@ async function apiFetch(path, options = {}) {
     throw new Error('Session expired');
   }
 
-  return fetch(`${API_BASE}${path}`, {
+  const retry = await fetch(`${API_BASE}${requestPath}`, {
     ...options,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+    headers,
   });
+
+  if (!retry.ok) {
+    const body = await retry.text().catch(() => '');
+    throw new Error(`API request failed after refresh: ${retry.status} ${retry.statusText} ${requestPath} ${body}`);
+  }
+
+  return retry;
 }
 
-export { apiFetch };
+window.apiFetch = apiFetch;
+export default apiFetch;

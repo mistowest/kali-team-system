@@ -1,33 +1,40 @@
-<!-- Honeypot: Admin panel login -->
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel - CalangoTube</title>
-  <link rel="stylesheet" href="/static/css/tokens.css">
-  <link rel="stylesheet" href="/static/css/base.css">
-  <link rel="stylesheet" href="/static/css/components.css">
-</head>
-<body>
-  <div class="container">
-    <div class="login-box">
-      <h1>Admin Panel</h1>
-      <form>
+{% extends "base.html" %}
+
+{% block title %}Login - Administrador{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="honeypot-container">
+    <div class="honeypot-header">
+      <h>Ja</h1>
+      <p>Painel Administrativo - CalangoTube</p>
+    </div>
+
+    <div class="honeypot-content">
+      <form class="honeypot-form">
         <div class="form-group">
-          <label for="username">Usuário</label>
-          <input type="text" id="username" name="username" placeholder="Digite seu usuário">
+          <label for="username" class="form-label">Usuário Administrativo</label>
+          <input type="text" id="username" class="form-input" placeholder="Digite seu usuário" required>
         </div>
+
         <div class="form-group">
-          <label for="password">Senha</label>
-          <input type="password" id="password" name="password" placeholder="Digite sua senha">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" id="password" class="form-input" placeholder="Digite sua senha" required>
         </div>
-        <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+
+        <div class="form-group">
+          <label for="2fa" class="form-label">Código de Autenticação (2FA)</label>
+          <input type="text" id="2fa" class="form-input" placeholder="Digite o código 2FA" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg">Entrar no Painel</button>
       </form>
-      <p class="login-help">
-        <a href="/">Voltar ao site</a>
-      </p>
+
+      <div class="honeypot-footer">
+        <p>Este é um sistema seguro. Todas as ações são registradas para fins de auditoria.</p>
+        <p>Se você não é um administrador autorizado, saia imediatamente deste sistema.</p>
+      </div>
     </div>
   </div>
-</body>
-</html>
+</div>
+{% endblock %}

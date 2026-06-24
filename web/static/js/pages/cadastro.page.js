@@ -1,130 +1,174 @@
-// Registration page logic
-// web/static/js/pages/cadastro.page.js
+// Registration page - User registration
 
-import { authStore } from '../state/authStore.js';
-import { setTextSafely } from '../utils/sanitize.js';
+import { register } from '../api/auth.js';
+import { setUser } from '../state/authStore.js';
+import { isAuthenticated, getUser } from '../state/authStore.js';
 
-async function initPage() {
-  // Load header and footer
-  await loadHeader();
-  await loadFooter();
+// DOM elements
+const registerForm = document.getElementById('register-form');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+const confirmPasswordInput = document.getElementById('confirm-password');
+const submitButton = document.getElementById('submit-button');
+const errorMessage = document.getElementById('error-message');
+const successMessage = document.getElementById('success-message');
 
-  // Handle form submission
-  const registerForm = document.getElementById('register-form');
+/**
+ * Initialize the registration page
+ */
+function initRegisterPage() {
+  // Check if already authenticated
+  if (isAuthenticated()) {
+    window.location.href = '/';
+    return;
+  }
+
+  // Set up form submission
   if (registerForm) {
-    registerForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    registerForm.addEventListener('submit', handleRegister);
+  }
 
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const confirmPassword = document.getElementById('confirm-password').value;
+  // Set up input validation
+  if (emailInput) emailInput.addEventListener('input', validateForm);
+  if (passwordInput) passwordInput.addEventListener('input', validateForm);
+  if (confirmPasswordInput) confirmPasswordInput.addEventListener('input', validateForm);
+}
 
-      // Basic validation
-      if (!email || !password || !confirmPassword) {
-        showError('Por favor, preencha todos os campos');
-        return;
-      }
+/**
+ * Handle registration form submission
+ * @param {Event} e - Form submit event
+ */
+async function handleRegister(e) {
+  e.preventDefault();
 
-      if (password !== confirmPassword) {
-        showError('As senhas não coincidem');
-        return;
-      }
+  // Get form data
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+  const confirmPassword = confirmPasswordInput.value;
 
-      if (password.length < 8) {
-        showError('A senha deve ter pelo menos 8 caracteres');
-        return;
-      }
+  // Validate
+  if (!email || !password || !confirmPassword) {
+    showError('Por favor, preencha todos os campos');
+    return;
+  }
 
-      try {
-        // Show loading state
-        const submitBtn = registerForm.querySelector('button[type="submit"]');
-        const originalText = submitBtn.textContent;
-        submitBtn.textContent = 'Cadastrando...';
-        submitBtn.disabled = true;
+  if (password !== confirmPassword) {
+    showError('As senhas não coincidem');
+    return;
+  }
 
-        // Attempt registration
-        const result = await authStore.login(email, password); // TODO: Replace with actual register function
+  if (password.length < 6) {
+    showError('A senha deve ter pelo menos 6 caracteres');
+    return;
+  }
 
-        if (result.success) {
-          // Redirect to login page after successful registration
-          window.location.href = '/login.html';
-        } else {
-          showError(result.error || 'Falha ao cadastrar');
-        }
-      } catch (error) {
-        showError(error.message || 'Erro inesperado');
-      } finally {
-        // Reset button state
-        const submitBtn = registerForm.querySelector('button[type="submit"]');
-        submitBtn.textContent = originalText;
-        submitBtn.disabled = false;
-      }
-    });
+  // Disable form during submission
+  setLoading(true);
+
+  try {
+    // Call registration API
+    const response = await register({ email, password });
+
+    // Handle successful registration
+    if (response.success) {
+      // Optionally log in the user automatically
+      // setUser(response.data); // Uncomment if you want to auto-login after registration
+
+      // Show success message
+      showSuccess('Conta criada com sucesso! Você pode agora fazer login.');
+
+      // Reset form
+      registerForm.reset();
+
+      // Redirect to login after delay
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 2000);
+    } else {
+      showError(response.message || 'Erro ao criar conta');
+    }
+  } catch (error) {
+    console.error('Registration error:', error);
+    showError(error.message || 'Erro ao criar conta');
+  } finally {
+    setLoading(false);
   }
 }
 
+/**
+ * Set loading state
+ * @param {boolean} isLoading - Whether to show loading state
+ */
+function setLoading(isLoading) {
+  if (submitButton) {
+    submitButton.disabled = isLoading;
+    if (isLoading) {
+      submitButton.innerHTML = '<span class="spinner"></span> Criando conta...';
+    } else {
+      submitButton.textContent = 'Criar Conta';
+    }
+  }
+
+  if (errorMessage) errorMessage.style.display = 'none';
+  if (successMessage) successMessage.style.display = 'none';
+}
+
+/**
+ * Show error message
+ * @param {string} message - Error message
+ */
 function showError(message) {
-  let errorEl = document.getElementById('register-error');
-  if (!errorEl) {
-    errorEl = document.createElement('div');
-    errorEl.id = 'register-error';
-    errorEl.className = 'alert alert-error';
-    const form = document.getElementById('register-form');
-    form.insertBefore(errorEl, form.firstChild);
+  if (errorMessage) {
+    errorMessage.textContent = message;
+    errorMessage.style.display = 'block';
   }
-  setTextSafely(errorEl, message);
-  errorEl.style.display = 'block';
+  if (successMessage) successMessage.style.display = 'none';
 }
 
-function hideError() {
-  const errorEl = document.getElementById('register-error');
-  if (errorEl) {
-    errorEl.style.display = 'none';
+/**
+ * Show success message
+ * @param {string} message - Success message
+ */
+function showSuccess(message) {
+  if (successMessage) {
+    successMessage.textContent = message;
+    successMessage.style.display = 'block';
   }
+  if (errorMessage) errorMessage.style.display = 'none';
 }
 
-// Load header template
-async function loadHeader() {
-  try {
-    const response = await fetch('/templates/partials/header.html');
-    const headerHtml = await response.text();
-    document.getElementById('header').innerHTML = headerHtml;
-  } catch (error) {
-    console.warn('Could not load header template:', error);
-    // Fallback header
-    document.getElementById('header').innerHTML = `
-      <div class="container">
-        <div class="header">
-          <h1>CalangoTube</h1>
-          <nav>
-            <a href="/">Home</a>
-            <a href="/login.html">Entrar</a>
-            <a href="/cadastro.html">Cadastrar</a>
-          </nav>
-        </div>
-      </div>
-    `;
+/**
+ * Validate form inputs
+ */
+function validateForm() {
+  const email = emailInput ? emailInput.value.trim() : '';
+  const password = passwordInput ? passwordInput.value : '';
+  const confirmPassword = confirmPasswordInput ? confirmPasswordInput.value : '';
+
+  const isValid = email && password && confirmPassword && password === confirmPassword && password.length >= 6;
+
+  if (isValid) {
+    setLoading(false); // Enable button if form is valid
+  } else {
+    setLoading(true); // Disable button if form is invalid
   }
+
+  // Hide messages when user starts typing
+  if (errorMessage) errorMessage.style.display = 'none';
+  if (successMessage) successMessage.style.display = 'none';
 }
 
-// Load footer template
-async function loadFooter() {
-  try {
-    const response = await fetch('/templates/partials/footer.html');
-    const footerHtml = await response.text();
-    document.getElementById('footer').innerHTML = footerHtml;
-  } catch (error) {
-    console.warn('Could not load footer template:', error);
-    // Fallback footer
-    document.getElementById('footer').innerHTML = `
-      <div class="container">
-        <div class="footer">
-          <p>&copy; ${new Date().getFullYear()} CalangoTube. Todos os direitos reservados.</p>
-        </div>
-      </div>
-    `;
-  }
+/**
+ * Escape HTML to prevent XSS
+ * @param {string} str - String to escape
+ * @returns {string} Escaped string
+ */
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
 }
 
-// Start initialization
-initPage();
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', initRegisterPage);

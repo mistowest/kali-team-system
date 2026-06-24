@@ -1,68 +1,102 @@
-// Authentication store using EventTarget for state management
-// web/static/js/state/authStore.js
+// Auth Store
+// Manages authentication state using CustomEvent for pub/sub
 
-import { getCurrentUser, login, logout } from '../api/auth.js';
+let user = null;
+let isAuthenticated = false;
 
-class AuthStore extends EventTarget {
-  constructor() {
-    super();
-    this.user = null;
-    this.isAuthenticated = false;
+// Event types
+export const AUTH_EVENTS = {
+  LOGIN: 'auth:login',
+  LOGOUT: 'auth:logout',
+  USER_UPDATE: 'auth:userUpdate'
+};
 
-    // Initialize by checking current user
-    this._init();
-  }
+/**
+ * Set user data and authentication state
+ * @param {Object} userData - User data from API
+ */
+export function setUser(userData) {
+  user = userData;
+  isAuthenticated = !!userData;
 
-  async _init() {
-    try {
-      const userData = await getCurrentUser();
-      this._setUser(userData);
-    } catch (error) {
-      // User not authenticated
-      this._clearUser();
-    }
-  }
+  // Dispatch event for listeners
+  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.USER_UPDATE, {
+    detail: { user, isAuthenticated }
+  }));
 
-  _setUser(userData) {
-    this.user = userData;
-    this.isAuthenticated = !!userData;
-    this.dispatchEvent(new CustomEvent('auth-change', { detail: this.user }));
-  }
-
-  _clearUser() {
-    this.user = null;
-    this.isAuthenticated = false;
-    this.dispatchEvent(new CustomEvent('auth-change', { detail: null }));
-  }
-
-  async login(email, password) {
-    try {
-      const userData = await login(email, password);
-      this._setUser(userData);
-      return { success: true, user: userData };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  }
-
-  async logout() {
-    try {
-      await logout();
-      this._clearUser();
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  }
-
-  getUser() {
-    return this.user;
-  }
-
-  isLoggedIn() {
-    return this.isAuthenticated;
+  if (isAuthenticated) {
+    document.dispatchEvent(new CustomEvent(AUTH_EVENTS.LOGIN, {
+      detail: { user }
+    }));
+  } else {
+    document.dispatchEvent(new CustomEvent(AUTH_EVENTS.LOGOUT, {}));
   }
 }
 
-// Create and export singleton instance
-export const authStore = new AuthStore();
+/**
+ * Get current user data
+ * @returns {Object|null} User data or null if not authenticated
+ */
+export function getUser() {
+  return user;
+}
+
+/**
+ * Check if user is authenticated
+ * @returns {boolean} True if authenticated
+ */
+export function isUserAuthenticated() {
+  return isAuthenticated;
+}
+
+/**
+ * Clear user data and set unauthenticated state
+ */
+export function clearUser() {
+  user = null;
+  isAuthenticated = false;
+
+  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.LOGOUT, {}));
+  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.USER_UPDATE, {
+    detail: { user, isAuthenticated }
+  }));
+}
+
+/**
+ * Subscribe to auth state changes
+ * @param {string} eventType - One of AUTH_EVENTS
+ * @param {Function} callback - Callback function
+ * @returns {Function} Unsubscribe function
+ */
+export function onAuthChange(eventType, callback) {
+  const handler = (e) => callback(e.detail);
+  document.addEventListener(eventType, handler);
+
+  // Return unsubscribe function
+  return () => {
+    document.removeEventListener(eventType, handler);
+  };
+}
+
+/**
+ * Initialize auth state from existing session (if any)
+ * This would typically check for a session cookie or make an API call
+ * For now, we'll leave it empty as the apiFetch client handles 401 responses
+ */
+export async function initAuthState() {
+  try {
+    // Try to get current user info
+    const response = await fetch(`${API_BASE}/api/v1/auth/me`, {
+      credentials: 'include'
+    });
+
+    if (response.ok) {
+      const userData = await response.json();
+      setUser(userData);
+    } else {
+      clearUser();
+    }
+  } catch (error) {
+    clearUser();
+  }
+}

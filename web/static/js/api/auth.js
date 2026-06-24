@@ -1,111 +1,54 @@
-// Authentication functions
-// web/static/js/api/auth.js
-
-import { apiFetch } from './client.js';
-
-export async function login(email, password) {
-  const formData = new FormData();
-  formData.append('username', email);
-  formData.append('password', password);
-
-  const res = await apiFetch('/api/v1/auth/login', {
-    method: 'POST',
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Login failed');
-  }
-
-  return res.json();
-}
+import apiFetch from './client.js';
 
 export async function register(userData) {
-  const res = await apiFetch('/api/v1/auth/register', {
+  const response = await apiFetch('/api/v1/auth/register', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
     body: JSON.stringify(userData),
   });
 
-  if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Registration failed');
-  }
-
-  return res.json();
+  return response.json();
 }
 
-export async function refreshToken() {
-  const res = await apiFetch('/api/v1/auth/refresh', {
+export async function login(credentials) {
+  const formData = new URLSearchParams();
+  formData.append('username', credentials.email);
+  formData.append('password', credentials.password);
+
+  const response = await apiFetch('/api/v1/auth/login', {
     method: 'POST',
-    credentials: 'include',
+    body: formData,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
 
-  if (!res.ok) {
-    throw new Error('Token refresh failed');
-  }
-
-  return res.json();
+  return response.json();
 }
 
-export async function logout() {
-  const res = await apiFetch('/api/v1/auth/logout', {
+export async function logout(refreshToken = null) {
+  await apiFetch('/api/v1/auth/logout', {
     method: 'POST',
-    credentials: 'include',
+    body: JSON.stringify({ refresh_token: refreshToken }),
   });
-
-  if (!res.ok) {
-    throw new Error('Logout failed');
-  }
-
-  return res.json();
 }
 
-export async function forgotPassword(email) {
-  const res = await apiFetch('/api/v1/auth/forgot-password', {
+export async function refreshToken(refreshTokenValue = null) {
+  const response = await apiFetch('/api/v1/auth/refresh', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ refresh_token: refreshTokenValue }),
   });
 
-  if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Forgot password failed');
-  }
-
-  return res.json();
-}
-
-export async function resetPassword(token, password) {
-  const res = await apiFetch('/api/v1/auth/reset-password', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ token, password }),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json();
-    throw new Error(errorData.detail || 'Reset password failed');
-  }
-
-  return res.json();
+  return response.json();
 }
 
 export async function getCurrentUser() {
-  const res = await apiFetch('/api/v1/users/me', {
-    credentials: 'include',
-  });
+  const response = await apiFetch('/api/v1/auth/me');
+  return response.json();
+}
 
-  if (!res.ok) {
-    throw new Error('Failed to get current user');
+export async function isAuthenticated() {
+  try {
+    await getCurrentUser();
+    return true;
+  } catch (error) {
+    return false;
   }
-
-  return res.json();
 }

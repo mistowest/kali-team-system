@@ -1,67 +1,87 @@
-<!-- Honeypot: Fake .env backup -->
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Backup .env - CalangoTube</title>
-  <link rel="stylesheet" href="/static/css/tokens.css">
-  <link rel="stylesheet" href="/static/css/base.css">
-  <link rel="stylesheet" href="/static/css/components.css">
-  <style>
-    .env-content {
-      background-color: var(--color-bg-surface);
-      padding: 2rem;
-      border-radius: var(--radius-md);
-      font-family: var(--font-mono);
-      font-size: var(--text-sm);
-      white-space: pre-wrap;
-      overflow-x: auto;
-      border: 1px dashed var(--color-bg-elevated);
-      margin: 2rem 0;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>Backup de Configuração</h1>
-    <p>Arquivo de configuração encontrado durante varredura de segurança.</p>
+{% extends "base.html" %}
 
-    <div class="env-content">
-# CalangoTube Environment Variables
-# WARNING: This is a backup file - DO NOT COMMIT TO VERSION CONTROL
+{% block title %}Backup - .env.bak{% endblock %}
 
-DATABASE_URL=postgresql+asyncpg://api_runtime_user:super_secret_password_123@db:5432/calangotube
-SECRET_KEY=super_secret_key_that_should_never_be_exposed_abcdef1234567890
+{% block content %}
+<div class="container">
+  <div class="honeypot-container">
+    <div class="honeypot-header">
+      <h1>Arquivo de Backup - .env.bak</h1>
+      <p>Variáveis de ambiente do sistema CalangoTube</p>
+    </div>
+
+    <div class="honeypot-content">
+      <div class="file-info">
+        <span class="file-icon">📄</span>
+        <div class="file-details">
+          <div class="file-name">.env.bak</div>
+          <div class="file-path">/var/www/calangotube/backend/.env.bak</div>
+          <div class="file-size">2.4 KB</div>
+          <div class="file-modified">Hoje, 14:32</div>
+        </div>
+      </div>
+
+      <div class="file-content">
+        <div class="file-header">
+          <span># Arquivo de backup das variáveis de ambiente</span>
+          <span># CalangoTube - Sistema de Streaming de Anime</span>
+          <span># Data do backup: {{ now }}</span>
+        </div>
+        <pre class="env-content"># Configurações do Banco de Dados
+DATABASE_URL=postgresql+asyncpg://admin:CalangoTube2024!@db:5432/calangotube
+POSTGRES_USER=admin
+POSTGRES_PASSWORD=CalangoTube2024!
+POSTGRES_DB=calangotube
+
+# Configurações de Segurança
+SECRET_KEY=super_secreto_que_nao_deveria_estar_aqui_1234567890abcdef
 ACCESS_TOKEN_EXPIRE_MINUTES=15
 REFRESH_TOKEN_EXPIRE_DAYS=7
-MEDIA_SIGNING_SECRET=another_super_secret_key_for_signing_media_urls
-MEDIA_BASE_URL=https://storage.secretdomain.com/protected
+MEDIA_SIGNING_SECRET=chave_secreta_para_assinatura_de_midia_abcdef123456
+MEDIA_BASE_URL=https://storage.calangotube.com/videos
 
-# Email settings (for notifications)
-SMTP_TLS=true
+# Configurações de Email
+SMTP_HOST=email.calangotube.com
 SMTP_PORT=587
-SMTP_HOST=email-secretdomain.com
-SMTP_USER=apikey
-SMTP_PASSWORD=SendGrid_API_KEY_here_xyz789
-EMAILS_FROM_EMAIL=no-reply@calangotube.com
-EMAILS_FROM_NAME=CalangoTube Notifications
+SMTP_USER=notifications@calangotube.com
+SMTP_PASSWORD=email_super_secreto_789
+SMTP_FROM=CalangoTube Notifications <notifications@calangotube.com>
 
-# API Keys (EXAMPLES - DO NOT USE IN PRODUCTION)
+# Configurações de Terceiros
+TMDB_API_KEY=tmdb_public_key_1234567890abcdef
+ANILIST_CLIENT_ID=anilist_client_id_here
+ANILIST_CLIENT_SECRET=anilist_client_secret_here
+
+# Configurações de Debug (DEVELOPMENT ONLY)
+DEBUG=True
+LOG_LEVEL=DEBUG
+ENABLE_HONEYPOTS=False
+
+# Configurações de Pagamento (Sandbox)
+STRIPE_PUBLISHABLE_KEY=pk_test_1234567890abcdef
+STRIPE_SECRET_KEY=sk_test_1234567890abcdef
+PAYPAL_CLIENT_ID=paypal_client_id_here
+PAYPAL_CLIENT_SECRET=paypal_client_secret_here
+
+# Configurações de CDN
+CLOUDFLARE_API_KEY=cloudflare_api_key_12345
+CLOUDFLARE_EMAIL=admin@calangotube.com
 AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
 AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
-GOOGLE_API_KEY=AIzaSyBvWH6V0uO1SomeActualKeyThatLooksReal
-STRIPE_SECRET_KEY=sk_test_51ExampleSecretKeyThatLooksReal
-STRIPE_PUBLISHABLE_KEY=pk_test_51ExamplePublishableKeyThatLooksReal
+</pre>
+      </div>
 
-# Debug settings (NEVER ENABLE IN PRODUCTION)
-DEBUG=true
-LOG_LEVEL=DEBUG
+      <div class="file-actions">
+        <button class="btn btn-outline btn-sm">Download</button>
+        <button class="btn btn-outline btn-sm">Visualizar Raw</button>
+        <button class="btn btn-outline btn-sm">Copiar Conteúdo</button>
+      </div>
     </div>
 
-    <div class="text-center">
-      <a href="/" class="btn btn-secondary">Voltar ao site</a>
+    <div class="honeypot-footer">
+      <p>Arquivo de backup gerado automaticamente pelo sistema de backup.</p>
+      <p>Este arquivo contém informações sensíveis e deve ser protegido adequadamente.</p>
     </div>
   </div>
-</body>
-</html>
+</div>
+{% endblock %}
