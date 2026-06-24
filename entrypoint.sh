@@ -24,4 +24,4 @@ python -m app.db.init_db
 
 # Start the application
 echo "Starting CalangoTube API..."
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers "${UVICORN_WORKERS:-1}"
+exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers "${UVICORN_WORKERS:-1}" --proxy-headers --forwarded-allow-ips="*"
