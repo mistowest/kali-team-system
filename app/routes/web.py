@@ -143,7 +143,7 @@ async def honeypot_special_episode(
     )
 
 
-@router.get("/admin-panel/login", response_class=HTMLResponse)
+@router.get("/admin/login", response_class=HTMLResponse)
 async def honeypot_admin_login(
     request: Request,
     templates: Jinja2Templates = Depends(get_templates)
