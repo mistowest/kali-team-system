@@ -49,7 +49,7 @@ services:
     ports:
       - "4321:80"
     environment:
-      - PUBLIC_API_URL=http://neverland.lat
+      - PUBLIC_API_URL=https://neverland.lat
     depends_on:
       - api
 
