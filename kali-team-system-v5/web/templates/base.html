@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-base" content="{{ api_base_url }}">
+    <title>{% block title %}CalangoTube{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div id="app">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Global modal container -->
+    <div id="modal-container"></div>
+
+    <script type="module" src="/static/js/api/client.js"></script>
+    <script type="module" src="/static/js/api/auth.js"></script>
+    <script type="module" src="/static/js/api/animes.js"></script>
+    <script type="module" src="/static/js/api/episodes.js"></script>
+    <script type="module" src="/static/js/api/users.js"></script>
+    <script type="module" src="/static/js/utils/sanitize.js"></script>
+    <script type="module" src="/static/js/utils/format.js"></script>
+    <script type="module" src="/static/js/utils/dom.js"></script>
+    <script type="module" src="/static/js/utils/cookie.js"></script>
+    <script type="module" src="/static/js/state/authStore.js"></script>
+    <script type="module" src="/static/js/state/playerStore.js"></script>
+    <script type="module" src="/static/js/components/anime-card.js"></script>
+    <script type="module" src="/static/js/components/modal.js"></script>
+    <script type="module" src="/static/js/components/comment-section.js"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

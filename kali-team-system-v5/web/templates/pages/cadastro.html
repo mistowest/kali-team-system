@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Cadastro{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-container">
+    <div class="auth-box">
+      <div class="auth-header">
+        <h1 class="auth-title">Cadastrar</h1>
+        <p class="auth-subtitle">Crie sua conta gratuitamente</p>
+      </div>
+
+      <form id="register-form" class="auth-form">
+        <div class="form-group">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" id="email" class="form-input" placeholder="Digite seu email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" id="password" class="form-input" placeholder="Crie uma senha" required>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm-password" class="form-label">Confirmar Senha</label>
+          <input type="password" id="confirm-password" class="form-input" placeholder="Confirme sua senha" required>
+        </div>
+
+        <button type="submit" id="submit-button" class="btn btn-primary btn-block">
+          Criar Conta
+        </button>
+
+        <div id="error-message" class="alert alert-error"></div>
+        <div id="success-message" class="alert alert-success"></div>
+      </form>
+
+      <div class="auth-footer">
+        <p>Ja tem uma conta? <a href="/login" class="auth-link">Entrar</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/cadastro.page.js"></script>
+{% endblock %}

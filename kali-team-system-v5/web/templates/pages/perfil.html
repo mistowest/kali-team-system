@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Perfil{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="profile-container">
+    <header class="profile-header mb-5">
+      <h1 class="profile-title">Meu Perfil</h1>
+      <p class="profile-subtitle">Gerencie suas informações e preferências</p>
+    </div>
+
+    <div class="profile-grid">
+      <!-- Profile Sidebar -->
+      <aside class="profile-sidebar">
+        <div class="profile-card">
+          <div class="profile-avatar">
+            <img id="profile-avatar" src="/public/img/default-avatar.png" alt="Avatar do Usuário">
+          </div>
+          <div class="profile-info">
+            <h2 id="profile-name" class="profile-name">Nome do Usuário</h2>
+            <p id="profile-email" class="profile-email">usuario@exemplo.com</p>
+            <div class="profile-badges">
+              <span class="badge badge--premium" id="profile-plan">Premium</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="profile-nav">
+          <div class="nav-item active" data-tab="overview">
+            <span class="nav-icon">👤</span>
+            <span class="nav-text">Visão Geral</span>
+          </div>
+          <div class="nav-item" data-tab="history">
+            <span class="nav-icon">📺</span>
+            <span class="nav-text">Histórico</span>
+          </div>
+          <div class="nav-item" data-tab="list">
+            <span class="nav-icon">📋</span>
+            <span class="nav-text">Minha Lista</span>
+          </div>
+          <div class="nav-item" data-tab="favorites">
+            <span class="nav-icon">⭐</span>
+            <span class="nav-text">Favoritos</span>
+          </div>
+          <div class="nav-item" data-tab="settings">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-text">Configurações</span>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Profile Main Content -->
+      <section class="profile-main">
+        <!-- Overview Tab -->
+        <div class="tab-panel active" data-tab="overview">
+          <div class="profile-section">
+            <h2 class="section-title">Visão Geral da Conta</h2>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <h3 class="stat-number" id="total-watched">0</h3>
+                <p class="stat-label">Episódios Assistidos</p>
+              </div>
+              <div class="stat-card">
+                <h3 class="stat-number" id="total-hours">0</h3>
+                <p class="stat-label">Horas Assistidas</p>
+              </div>
+              <div class="stat-card">
+                <h3 class="stat-number" id="series-following">0</h3>
+                <p class="stat-label">Series Seguindo</p>
+              </div>
+              <div class="stat-card">
+                <h3 class="stat-number" id="favorites-count">0</h3>
+                <p class="stat-label">Favoritos</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-section">
+            <h2 class="section-title">Preferências de Conta</h2>
+            <div class="form-group">
+              <label class="form-label">Tipo de Plano:</label>
+              <span class="form-value" id="account-plan">Premium</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status da Conta:</label>
+              <span class="form-value">Ativa</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Membro Desde:</label>
+              <span class="form-value">January 2024</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Próxima Renovação:</label>
+              <span class="form-value">January 2025</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- History Tab -->
+        <div class="tab-panel" data-tab="history">
+          <div class="profile-section">
+            <h2 class="section-title">Histórico de Visualização</h2>
+            <div id="history-list" class="history-list">
+              <div class="history-empty">
+                <p>Seu histórico de visualização aparecerá aqui assim que você começar a assistir.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- My List Tab -->
+        <div class="tab-panel" data-tab="list">
+          <div class="profile-section">
+            <h2 class="section-title">Minha Lista</h2>
+            <div id="my-list-container" class="anime-grid">
+              <div class="list-empty">
+                <p>Sua lista está vazia. Comece a adicionar animes para acompanhar seus favoritos.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Favorites Tab -->
+        <div class="tab-panel" data-tab="favorites">
+          <div class="profile-section">
+            <h2 class="section-title">Meus Favoritos</h2>
+            <div id="favorites-container" class="anime-grid">
+              <div class="favorites-empty">
+                <p>Você ainda não marcou nenhum anime como favorito.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div class="tab-panel" data-tab="settings">
+          <div class="profile-section">
+            <h2 class="section-title">Preferências de Reprodução</h2>
+            <form id="playback-form" class="settings-form">
+              <div class="form-group">
+                <label class="form-label">Qualidade de Vídeo Padrão:</label>
+                <select class="form-select" id="default-quality">
+                  <option value="auto">Automática</option>
+                  <option value="480">480p</option>
+                  <option value="720">720p</option>
+                  <option value="1080">1080p</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Legendas Padrão:</label>
+                <select class="form-select" id="default-subtitles">
+                  <option value="none">Nenhuma</option>
+                  <option value="pt-br">Português (Brasil)</option>
+                  <option value="en">Inglês</option>
+                  <option value="es">Espanhol</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Reprodução Automática:</label>
+                <div class="form-check">
+                  <input type="checkbox" id="autoplay" class="form-check-input">
+                  <label class="form-check-label" for="autoplay">Reproduzir próximo episodio automaticamente</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Notificar quando um novo episodio for lançado:</label>
+                <div class="form-check">
+                  <input type="checkbox" id="new-episode-notify" class="form-check-input">
+                  <label class="form-check-label" for="new-episode-notify">Ativar notificações</label>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="profile-section">
+            <h2 class="section-title">Preferências de Notificação</h2>
+            <form id="notification-form" class="settings-form">
+              <div class="form-group">
+                <label class="form-label">Notificações por Email:</label>
+                <div class="form-check">
+                  <input type="checkbox" id="email-notify" class="form-check-input" checked>
+                  <label class="form-check-label" for="email-notify">Receber atualizações por email</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Notificações Push:</label>
+                <div class="form-check">
+                  <input type="checkbox" id="push-notify" class="form-check-input">
+                  <label class="form-check-label" for="push-notify">Receber notificações push</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Notificações de Recomendações:</label>
+                <div class="form-check">
+                  <input type="checkbox" id="recommend-notify" class="form-check-input" checked>
+                  <label class="form-check-label" for="recommend-notify">Receber recomendações personalizadas</label>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="profile-section">
+            <h2 class="section-title">Segurança da Conta</h2>
+            <form id="security-form" class="settings-form">
+              <div class="form-group">
+                <label class="form-label">Alterar Senha:</label>
+                <button type="button" class="btn btn-outline" id="change-password-btn">
+                  Alterar Senha
+                </button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Autenticação de Dois Fatores:</label>
+                <div class="form-check">
+                  <input type="checkbox" id="2fa-toggle" class="form-check-input">
+                  <label class="form-check-label" for="2fa-toggle">Ativar 2FA</label>
+                </div>
+                <p class="form-help-text">Aumente a segurança da sua conta com autenticação de dois fatores</p>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Sessões Ativas:</label>
+                <div id="active-sessions" class="sessions-list">
+                  <p>Carregando informações de sessão...</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="logout-all-sessions">
+                  Sair de Todas as Sessões
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/perfil.page.js"></script>
+{% endblock %}

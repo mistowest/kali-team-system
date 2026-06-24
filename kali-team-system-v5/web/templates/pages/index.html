@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Início{% endblock %}
+
+{% block content %}
+<div class="container">
+  <!-- Header/Athentication -->
+  <header>
+    <div id="auth-status" class="d-flex justify-content-between align-items-center">
+      <div id="auth-status">
+        <a href="/login" class="btn btn-outline">Entrar</a>
+        <a href="/cadastro" class="btn btn-primary ml-2">Cadastrar</a>
+      </div>
+      <div id="user-info" class="d-flex align-items-center" style="display: none;">
+        <div id="user-avatar" class="mr-2">👤</div>
+        <div>
+          <div id="user-name" class="font-weight-bold"></div>
+          <small class="text-muted">Premium</small>
+        </div>
+        <button id="logout-btn" class="btn btn-sm btn-outline ml-2">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero mb-5">
+    <div class="hero-content text-center">
+      <h1 class="hero-title">CalangoTube</h1>
+      <p class="hero-subtitle">O melhor em entretenimento de anime</p>
+      <div class="hero-actions mt-4">
+        <a href="/login" class="btn btn-primary btn-lg mr-2">Entrar</a>
+        <a href="/cadastro" class="btn btn-outline btn-lg">Cadastrar Grátis</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Anime -->
+  <section class="mb-5">
+    <h2 class="section-title mb-4">Em Destaque</h2>
+    <div id="featured-animes" class="anime-grid"></div>
+    <div id="loading" class="loading-indicator text-center" style="display: none;">
+      <div class="spinner"></div>
+      <p>Carregando...</p>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section class="mb-5">
+    <h2 class="section-title mb-4">Categorias</h2>
+    <div id="categories" class="categories-grid"></div>
+  </section>
+
+  <!-- Call to Action -->
+  <section class="cta-section text-center py-5">
+    <h2>Pronto para começar?</h2>
+    <p>Milhares de animes esperando por você.</p>
+    <a href="/login" class="btn btn-primary btn-lg">Entrar e Assistir</a>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/index.page.js"></script>
+{% endblock %}

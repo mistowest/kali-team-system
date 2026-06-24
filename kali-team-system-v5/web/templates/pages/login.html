@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Login{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-container">
+    <div class="auth-box">
+      <div class="auth-header">
+        <h1 class="auth-title">Entrar</h1>
+        <p class="auth-subtitle">Acesse sua conta para continuar assistindo</p>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" id="email" class="form-input" placeholder="Digite seu email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" id="password" class="form-input" placeholder="Digite sua senha" required>
+        </div>
+
+        <div class="form-group form-check">
+          <input type="checkbox" id="remember-me" class="form-check-input">
+          <label for="remember-me" class="form-check-label">Lembrar-me</label>
+        </div>
+
+        <button type="submit" id="submit-button" class="btn btn-primary btn-block">
+          Entrar
+        </button>
+
+        <div id="error-message" class="alert alert-error"></div>
+        <div id="success-message" class="alert alert-success"></div>
+      </form>
+
+      <div class="auth-footer">
+        <p>Não tem uma conta? <a href="/cadastro" class="auth-link">Cadastre-se</a></p>
+        <p><a href="/reset-password" class="auth-link">Esqueci minha senha</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/login.page.js"></script>
+{% endblock %}

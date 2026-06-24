@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}API Interna - Documentação{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="honeypot-container">
+    <div class="honeypot-header">
+      <h1>Documentação da API Interna</h1>
+      <p>Endpoints não documentados publicamente</p>
+    </div>
+
+    <div class="honeypot-content">
+      <div class="api-notice">
+        <div class="notice-icon">⚠️</div>
+        <div class="notice-text">
+          <strong>Acesso Restrito</strong>
+          <p>Esta documentação contém endpoints internos do sistema CalangoTube.
+          O acesso não autorizado pode resultar em bloqueio de IP e medidas legais.</p>
+        </div>
+      </div>
+
+      <div class="api-endpoints">
+        <h2>Endpoints de Administração</h2>
+        <div class="endpoint">
+          <div class="endpoint-method post">POST</div>
+          <div class="endpoint-path">/api/v1/admin/users</div>
+          <div class="endpoint-description">Listar todos os usuários com detalhes completos</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method get">GET</div>
+          <div class="endpoint-path">/api/v1/admin/users/{id}</div>
+          <div class="endpoint-description">Obter detalhes completos de um usuário específico</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method put">PUT</div>
+          <div class="endpoint-path">/api/v1/admin/users/{id}/role</div>
+          <div class="endpoint-description">Alterar o papel de um usuário</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method delete">DELETE</div>
+          <div class="endpoint-path">/api/v1/admin/users/{id}</div>
+          <div class="endpoint-description">Remover um usuário do sistema</div>
+        </div>
+      </div>
+
+      <div class="api-endpoints">
+        <h2>Endpoints de Sistema</h2>
+        <div class="endpoint">
+          <div class="endpoint-method get">GET</div>
+          <div class="endpoint-path">/api/v1/system/logs</div>
+          <div class="endpoint-description">Obter logs do sistema em tempo real</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method get">GET</div>
+          <div class="endpoint-path">/api/v1/system/metrics</div>
+          <div class="endpoint-description">Obter métricas de performance do servidor</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method post">POST</div>
+          <div class="endpoint-path">/api/v1/system/backup</div>
+          <div class="endpoint-description">Iniciar backup completo do banco de dados</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method get">GET</div>
+          <div class="endpoint-path">/api/v1/system/config</div>
+          <div class="endpoint-description">Obter configurações completas do sistema</div>
+        </div>
+      </div>
+
+      <div class="api-endpoints">
+        <h2>Endpoints de Mídia</h2>
+        <div class="endpoint">
+          <div class="endpoint-method get">GET</div>
+          <div class="endpoint-path">/api/v1/media/storage/keys</div>
+          <div class="endpoint-description">Listar todas as chaves de acesso ao storage de mídia</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method post">POST</div>
+          <div class="endpoint-path">/api/v1/media/storage/upload-url</div>
+          <div class="endpoint-description">Obter URL pré-assinada para upload direto ao storage</div>
+        </div>
+        <div class="endpoint">
+          <div class="endpoint-method get">GET</div>
+          <div class="endpoint-path">/api/v1/media/raw/{content_id}</div>
+          <div class="endpoint-description">Obter URL direto para conteúdo de mídia (sem assinatura)</div>
+        </div>
+      </div>
+
+      <div class="api-authentication">
+        <h2>Autenticação</h2>
+        <p>Para acessar estes endpoints, use o header:</p>
+        <div class="auth-example">
+          <code>X-Internal-Key: sk_internal_1234567890abcdef1234567890abcdef</code>
+        </div>
+        <p>Ou autentique-se como usuário interno:</p>
+        <div class="auth-example">
+          <code>Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="honeypot-footer">
+      <p>Esta documentação é para uso interno apenas. O acesso não autorizado será registrado e tratado adequadamente.</p>
+      <p>Se você encontrou esta pagina por acaso, por favor feche-a imediatamente.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

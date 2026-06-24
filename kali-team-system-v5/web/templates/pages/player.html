@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Player{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="player-container">
+    <!-- Video Player -->
+    <section class="player-video-container mb-4">
+      <div id="player-container" class="video-wrapper">
+        <video id="player-video" class="video-player" playsinline></video>
+        <div class="video-overlay">
+          <div class="video-controls">
+            <div class="video-controls-left">
+              <button id="play-pause-btn" class="control-btn">
+                ▶️
+              </button>
+              <button id="stop-btn" class="control-btn">
+                ⏹️
+              </button>
+              <div id="current-time" class="time-display">00:00</div>
+              <div id="progress-bar" class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+              <div id="duration" class="time-display">00:00</div>
+            </div>
+            <div class="video-controls-right">
+              <button id="volume-btn" class="control-btn">
+                🔊
+              </button>
+              <input type="range" id="volume-slider" class="volume-slider" min="0" max="1" step="0.01" value="0.8">
+              <div id="volume-value" class="volume-value">80%</div>
+              <button id="quality-btn" class="control-btn">
+                AUTO
+              </button>
+              <div id="quality-options" class="quality-options">
+                <div data-quality="auto" class="quality-option">Auto</div>
+                <div data-quality="1080" class="quality-option">1080p</div>
+                <div data-quality="720" class="quality-option">720p</div>
+                <div data-quality="480" class="quality-option">480p</div>
+                <div data-quality="360" class="quality-option">360p</div>
+              </div>
+              <button id="fullscreen-btn" class="control-btn">
+                ⛶
+              </button>
+              <button id="mini-player-btn" class="control-btn">
+                ◼️
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Episode Info -->
+    <section class="player-info mb-4">
+      <div class="player-info-header">
+        <h2 id="episode-title" class="episode-title">Episódio 1</h2>
+        <h3 id="anime-title" class="anime-title">Título do Anime</h3>
+      </div>
+    </section>
+
+    <!-- Comments Section (optional) -->
+    <section class="player-comments">
+      <h2 class="section-title mb-3">Comentarios</h2>
+      <comment-section episode-id=""></comment-section>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/player.page.js"></script>
+{% endblock %}

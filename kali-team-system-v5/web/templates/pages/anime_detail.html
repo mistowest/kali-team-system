@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Detalhes do Anime{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="anime-detail-container">
+    <!-- Anime Header -->
+    <section class="anime-header mb-5">
+      <div class="anime-poster-container">
+        <img id="anime-poster" src="" alt="" class="anime-poster">
+      </div>
+      <div class="anime-info">
+        <h1 id="anime-title" class="anime-title">Título do Anime</h1>
+        <div class="anime-meta">
+          <span id="anime-status" class="anime-badge">Disponível</span>
+          <span id="anime-tags" class="anime-tags">#Ação #Aventura</span>
+        </div>
+        <p id="anime-synopsis" class="anime-synopsis">
+          Sinopse do anime será exibida aqui quando disponível.
+        </p>
+        <div class="anime-stats" id="anime-stats">
+          <div class="stat-item">
+            <span class="stat-label">Episódios:</span>
+            <span class="stat-value" id="episode-count">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Duração:</span>
+            <span class="stat-value">Desconhecida</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Classificação:</span>
+            <span class="stat-value">Não classificada</span>
+          </div>
+        </div>
+        <div class="anime-actions">
+          <button id="play-button" class="btn btn-primary btn-lg">
+            Assistir Episodio
+          </button>
+          <button id="add-to-list-button" class="btn btn-outline btn-lg">
+            Adicionar à Minha Lista
+          </button>
+          <button id="favorite-button" class="btn btn-outline btn-lg">
+            Marcar como Favorito
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Episodes Section -->
+    <section class="episodes-section">
+      <h2 class="section-title mb-4">Episodios</h2>
+      <div id="episodes-container" class="episodes-container">
+        <!-- Episodes will be loaded here by JavaScript -->
+        <div id="loading" class="loading-indicator text-center" style="display: none;">
+          <div class="spinner"></div>
+          <p>Carregando episodios...</p>
+        </div>
+        <div id="error-message" class="alert alert-error"></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/anime-detail.page.js"></script>
+{% endblock %}

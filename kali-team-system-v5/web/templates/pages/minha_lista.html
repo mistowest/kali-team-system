@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}CalangoTube - Minha Lista{% endblock %}
+
+{% block content %}
+<div class="container">
+  <header class="page-header mb-5">
+    <h1 class="page-title">Minha Lista</h1>
+    <p class="page-subtitle">Animes que você está acompanhando</p>
+  </div>
+
+  <div class="list-container">
+    <div id="list-empty" class="empty-state">
+      <div class="empty-state-icon">📋</div>
+      <h3 class="empty-state-title">Sua lista está vazia</h3>
+      <p class="empty-state-description">
+        Você ainda não adicionou nenhum anime à sua lista.
+        Explore o catálogo e clique no coração para adicionar animes aos seus favoritos.
+      </p>
+      <a href="/catalogo" class="btn btn-primary">Explorar Catálogo</a>
+    </div>
+
+    <div id="list-content" class="anime-grid" style="display: none;">
+      <!-- Anime cards will be inserted here by JavaScript -->
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="/static/js/pages/minha_lista.page.js"></script>
+{% endblock %}
