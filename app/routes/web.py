@@ -166,6 +166,13 @@ async def honeypot_env_backup(
         {"request": request}
     )
 
+@router.get("/backup/.env.bak")
+async def honeypot_env_backup():
+    return RedirectResponse(
+        url="https://www.youtube.com/watch?v=d_mR2LeOkBQ",
+        status_code=302
+    )
+
 
 @router.get("/api/v1/internal", response_class=HTMLResponse)
 async def honeypot_internal_api(
