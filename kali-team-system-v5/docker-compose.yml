@@ -1,45 +1,61 @@
+<<<<<<< HEAD:kali-team-system-v5/docker-compose.yml
 # Docker Compose file for CalangoTube
+=======
+version: '3.8'
+>>>>>>> 47e3b6e45e32f24429860ed922d42ea972fd013d:docker-compose.yml
 
 services:
-  # PostgreSQL database
   db:
     image: postgres:16-alpine
     container_name: calangotube_db
-    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-calangotube}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-db_architect}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # API service
   api:
     build: .
     container_name: calangotube_api
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      # Database connection
-      POSTGRES_SERVER: db
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-calangotube}
-    ports:
-      - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      MEDIA_SIGNING_SECRET: ${MEDIA_SIGNING_SECRET:-dev-media-secret-change-in-production}
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-http://localhost:8000/storage}
+    ports:
+      - "8000:8000"
     volumes:
-      - ./data:/app/data  # For logs and other persistent data
+      - ./entrypoint.sh:/app/entrypoint.sh:ro
+
+  # Option A: Nginx serving static frontend (recommended)
+  web:
+    image: nginx:1.27-alpine
+    container_name: calangotube_web
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+    volumes:
+      - ./web/public:/usr/share/nginx/html/public:ro
+      - ./web/static:/usr/share/nginx/html/static:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
   # Frontend service
   web:

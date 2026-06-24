@@ -1,12 +1,11 @@
 """
 Database session management.
-Creates async engine and sessionmaker for PostgreSQL.
+Creates async engine and sessionmaker for SQLAlchemy.
 """
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
-from app.config.config import get_settings
 
-settings = get_settings()
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+from sqlalchemy.orm import sessionmaker
+from app.config.config import settings
 
 # Create async engine
 engine = create_async_engine(
@@ -16,7 +15,7 @@ engine = create_async_engine(
     pool_pre_ping=True,
 )
 
-# Create async session factory
+# Create async sessionmaker
 AsyncSessionLocal = sessionmaker(
     engine,
     class_=AsyncSession,
@@ -25,16 +24,16 @@ AsyncSessionLocal = sessionmaker(
     autoflush=False,
 )
 
-
 async def get_db_session() -> AsyncSession:
     """
-    Dependency to get async database session.
-
-    Yields:
-        AsyncSession: Database session
+    Dependency that provides a database session.
+    Yields a session and ensures it's closed after use.
     """
     async with AsyncSessionLocal() as session:
         try:
             yield session
+        except Exception:
+            await session.rollback()
+            raise
         finally:
             await session.close()

@@ -1,82 +1,77 @@
 """
-Standardized response wrapper for API endpoints.
+Response wrapper for standardizing API responses.
 """
-from typing import Any, Optional, List
+
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel
 
-
-class APIResponse(BaseModel):
-    """
-    Standard API response format.
-
-    All API endpoints should return data in this format.
-    """
-    success: bool = True
-    message: str = "Operation executed successfully"
+class ApiResponse(BaseModel):
+    """Standard API response envelope."""
+    success: bool
+    message: str
     data: Optional[Any] = None
-    errors: List[str] = []
+    errors: Optional[List[str]] = None
 
-    @classmethod
-    def success_response(
-        cls,
-        data: Optional[Any] = None,
-        message: str = "Operation executed successfully"
-    ) -> "APIResponse":
-        """
-        Create a success response.
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "success": True,
+                "message": "Operation executed successfully",
+                "data": {},
+                "errors": []
+            }
+        }
 
-        Args:
-            data: Response data
-            message: Success message
-
-        Returns:
-            APIResponse: Success response object
-        """
-        return cls(
-            success=True,
-            message=message,
-            data=data,
-            errors=[]
-        )
-
-    @classmethod
-    def error_response(
-        cls,
-        message: str = "An error occurred",
-        errors: Optional[List[str]] = None
-    ) -> "APIResponse":
-        """
-        Create an error response.
-
-        Args:
-            message: Error message
-            errors: List of specific error details
-
-        Returns:
-            APIResponse: Error response object
-        """
-        return cls(
-            success=False,
-            message=message,
-            data=None,
-            errors=errors or []
-        )
-
-
-def wrap_response(data: Any = None, message: str = "Operation executed successfully") -> dict:
+def create_response(
+    success: bool = True,
+    message: str = "Operation executed successfully",
+    data: Any = None,
+    errors: Optional[List[str]] = None
+) -> Dict[str, Any]:
     """
-    Wrapper function to create standardized response dictionary.
+    Create a standardized API response.
 
     Args:
-        data: Response data
-        message: Response message
+        success: Whether the operation was successful
+        message: Human-readable message
+        data: Response data (can be any type)
+        errors: List of error messages (if any)
 
     Returns:
-        dict: Standardized response dictionary
+        Dictionary matching the ApiResponse schema
     """
-    return {
-        "success": True,
+    response = {
+        "success": success,
         "message": message,
-        "data": data or {},
-        "errors": []
+        "data": data,
+        "errors": errors or []
+    }
+    # Remove None values to keep response clean
+    return {k: v for k, v in response.items() if v is not None}
+
+def paginate_data(items: list, page: int, page_size: int) -> Dict[str, Any]:
+    """
+    Paginate a list of items.
+
+    Args:
+        items: List of items to paginate
+        page: Page number (1-indexed)
+        page_size: Number of items per page
+
+    Returns:
+        Dictionary with paginated results and metadata
+    """
+    total = len(items)
+    start = (page - 1) * page_size
+    end = start + page_size
+    paginated_items = items[start:end]
+
+    return {
+        "items": paginated_items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+        "has_next": page < ((total + page_size - 1) // page_size),
+        "has_prev": page > 1
     }

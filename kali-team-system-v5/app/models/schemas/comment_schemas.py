@@ -1,6 +1,7 @@
 """
 Pydantic schemas for comment-related requests and responses.
 """
+<<<<<<< HEAD:kali-team-system-v5/app/models/schemas/comment_schemas.py
 from datetime import datetime
 from uuid import UUID
 from typing import Optional
@@ -33,8 +34,40 @@ class CommentResponse(CommentBase):
     moderado_por: Optional[UUID] = None
 
     model_config = ConfigDict(from_attributes=True)
+=======
 
+from pydantic import BaseModel, Field
+from typing import Optional
+from datetime import datetime
 
+# Comment response
+class CommentResponse(BaseModel):
+    id: str
+    texto: str
+    aprovado_em: Optional[datetime] = None
+    criado_em: datetime
+    atualizado_em: datetime
+
+    class Config:
+        from_attributes = True
+>>>>>>> 47e3b6e45e32f24429860ed922d42ea972fd013d:app/models/schemas/comment_schemas.py
+
+# Comment create request
+class CommentCreate(BaseModel):
+    texto: str = Field(..., min_length=1, max_length=1000, example="Great episode!")
+
+# Comment update request (for editing own comment)
+class CommentUpdate(BaseModel):
+    texto: str = Field(..., min_length=1, max_length=1000)
+
+# Comment moderation request (for moderator/super_admin)
 class CommentModerate(BaseModel):
-    """Comment moderation request schema."""
-    aprovado: bool = Field(..., description="Whether to approve or reject the comment")
+    aprovado: bool = Field(..., example=True)
+    # moderado_por is set by the service from authenticated user
+
+# Comment list response (for episode's comments)
+class CommentListResponse(BaseModel):
+    comentarios: list[CommentResponse]
+    total: int
+    page: int
+    page_size: int

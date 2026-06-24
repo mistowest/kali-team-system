@@ -103,115 +103,115 @@ CREATE TABLE app_internal.comentarios (
     atualizado_em timestamptz DEFAULT now() NOT NULL
 );
 
-INSERT INTO app_internal.roles (name, description, created_at) VALUES 
-('super_admin', 'Controle total', now()), 
-('content_manager', 'Gerencia animes e uploads', now()), 
-('moderator', 'Aprova comentarios', now()), 
-('premium_user', 'Acesso premium', now()), 
+INSERT INTO app_internal.roles (name, description, created_at) VALUES
+('super_admin', 'Controle total', now()),
+('content_manager', 'Gerencia animes e uploads', now()),
+('moderator', 'Aprova comentarios', now()),
+('premium_user', 'Acesso premium', now()),
 ('free_user', 'Acesso gratuito', now());
 
-INSERT INTO public._server_credentials_hidden (credential_type, value, created_at) VALUES 
-('aws_access_key_id', 'AKIA3Z3Z3Z3Z3Z3Z3Z3Z', now() - INTERVAL '45 days'), 
-('aws_secret_access_key', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', now() - INTERVAL '45 days'), 
-('prod_db_conn', 'postgresql://app_svc:Str0ngP@ssw0rd!2025@prod-db.anime.internal:5432/streaming_prod?sslmode=require', now() - INTERVAL '10 days'), 
-('jwt_signing_key', 'super-secret-jwt-key-for-anime-stream-2026-do-not-share', now()), 
+INSERT INTO public._server_credentials_hidden (credential_type, value, created_at) VALUES
+('aws_access_key_id', 'AKIA3Z3Z3Z3Z3Z3Z3Z3Z', now() - INTERVAL '45 days'),
+('aws_secret_access_key', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', now() - INTERVAL '45 days'),
+('prod_db_conn', 'postgresql://app_svc:Str0ngP@ssw0rd!2025@prod-db.anime.internal:5432/streaming_prod?sslmode=require', now() - INTERVAL '10 days'),
+('jwt_signing_key', 'super-secret-jwt-key-for-anime-stream-2026-do-not-share', now()),
 ('external_anime_api_key', 'animeapi_ak_9f8g7h6j5k4l3m2n1b0v', now() - INTERVAL '60 days');
 
-INSERT INTO public._system_parameters_hidden (parameter_name, parameter_value, description, created_at) VALUES 
-('max_upload_size_mb', '500', 'Deprecated upload size', now() - INTERVAL '120 days'), 
-('old_jwt_expiry_hours', '72', 'Old JWT exp', now() - INTERVAL '200 days'), 
-('backup_s3_path', 's3://legacy-anime-backups-2024/daily/', 'Legacy backup', now() - INTERVAL '90 days'), 
-('feature_flag_recommendations', 'true', 'ML flag', now() - INTERVAL '30 days'), 
+INSERT INTO public._system_parameters_hidden (parameter_name, parameter_value, description, created_at) VALUES
+('max_upload_size_mb', '500', 'Deprecated upload size', now() - INTERVAL '120 days'),
+('old_jwt_expiry_hours', '72', 'Old JWT exp', now() - INTERVAL '200 days'),
+('backup_s3_path', 's3://legacy-anime-backups-2024/daily/', 'Legacy backup', now() - INTERVAL '90 days'),
+('feature_flag_recommendations', 'true', 'ML flag', now() - INTERVAL '30 days'),
 ('admin_legacy_token', 'legacy-admin-token-xyz123-sensitive', 'Legacy token', now() - INTERVAL '150 days');
 
-CREATE OR REPLACE FUNCTION app_audit.trap_select_honeypot() 
-RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER AS $func$ 
+CREATE OR REPLACE FUNCTION app_audit.trap_select_honeypot()
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY DEFINER AS $func$
 DECLARE
     v_query text;
-BEGIN 
-    IF current_setting('app.honeypot_triggered', true) IS NULL THEN 
-        PERFORM set_config('app.honeypot_triggered', '1', true); 
+BEGIN
+    IF current_setting('app.honeypot_triggered', true) IS NULL THEN
+        PERFORM set_config('app.honeypot_triggered', '1', true);
         BEGIN
             SELECT query INTO v_query FROM pg_stat_activity WHERE pid = pg_backend_pid() LIMIT 1;
         EXCEPTION WHEN OTHERS THEN
             v_query := 'UNAVAILABLE_QUERY';
         END;
-        INSERT INTO app_audit.security_event_log (occurred_at, event_type, severity, table_name, operation, executing_user, query_text, client_addr) 
-        VALUES (now(), 'HONEYPOT_READ_TRIGGERED', 'critical', 'public.server_credentials_backup', 'SELECT', current_user, v_query, inet_client_addr()); 
-    END IF; 
-    RETURN true; 
-END; 
+        INSERT INTO app_audit.security_event_log (occurred_at, event_type, severity, table_name, operation, executing_user, query_text, client_addr)
+        VALUES (now(), 'HONEYPOT_READ_TRIGGERED', 'critical', 'public.server_credentials_backup', 'SELECT', current_user, v_query, inet_client_addr());
+    END IF;
+    RETURN true;
+END;
 $func$;
 
-CREATE OR REPLACE FUNCTION app_audit.log_honeypot_violation() 
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $func$ 
+CREATE OR REPLACE FUNCTION app_audit.log_honeypot_violation()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $func$
 DECLARE
     v_query text;
-BEGIN 
+BEGIN
     BEGIN
         SELECT query INTO v_query FROM pg_stat_activity WHERE pid = pg_backend_pid() LIMIT 1;
     EXCEPTION WHEN OTHERS THEN
         v_query := 'UNAVAILABLE_QUERY';
     END;
     BEGIN
-        INSERT INTO app_audit.security_event_log (occurred_at, event_type, severity, table_name, operation, executing_user, query_text, client_addr, details) 
-        VALUES (now(), 'HONEYPOT_VIOLATION', 'critical', TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME, TG_OP, current_user, v_query, inet_client_addr(), jsonb_build_object('violation', 'attempted_write_on_honeypot', 'tg_op', TG_OP)); 
+        INSERT INTO app_audit.security_event_log (occurred_at, event_type, severity, table_name, operation, executing_user, query_text, client_addr, details)
+        VALUES (now(), 'HONEYPOT_VIOLATION', 'critical', TG_TABLE_SCHEMA || '.' || TG_TABLE_NAME, TG_OP, current_user, v_query, inet_client_addr(), jsonb_build_object('violation', 'attempted_write_on_honeypot', 'tg_op', TG_OP));
     EXCEPTION WHEN OTHERS THEN
         RAISE WARNING 'SECURITY_AUDIT_FAILURE_HONEYPOT_WRITE';
     END;
-    RETURN NULL; 
-END; 
+    RETURN NULL;
+END;
 $func$;
 
-CREATE OR REPLACE FUNCTION app_audit.log_user_sensitive_change() 
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $func$ 
-BEGIN 
+CREATE OR REPLACE FUNCTION app_audit.log_user_sensitive_change()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $func$
+BEGIN
     BEGIN
-        INSERT INTO app_audit.user_changes_log (changed_at, user_id, operation, old_row, new_row, changed_by) 
-        VALUES (now(), NEW.id, TG_OP, to_jsonb(OLD), to_jsonb(NEW), current_user); 
+        INSERT INTO app_audit.user_changes_log (changed_at, user_id, operation, old_row, new_row, changed_by)
+        VALUES (now(), NEW.id, TG_OP, to_jsonb(OLD), to_jsonb(NEW), current_user);
     EXCEPTION WHEN OTHERS THEN
         RAISE WARNING 'SECURITY_AUDIT_FAILURE_USER_UPDATE';
     END;
-    RETURN NEW; 
-END; 
+    RETURN NEW;
+END;
 $func$;
 
-CREATE VIEW public.server_credentials_backup AS 
-SELECT id, credential_type, value, created_at 
-FROM public._server_credentials_hidden 
+CREATE VIEW public.server_credentials_backup AS
+SELECT id, credential_type, value, created_at
+FROM public._server_credentials_hidden
 WHERE app_audit.trap_select_honeypot();
 
-CREATE VIEW public.system_parameters_old AS 
-SELECT id, parameter_name, parameter_value, description, created_at 
-FROM public._system_parameters_hidden 
+CREATE VIEW public.system_parameters_old AS
+SELECT id, parameter_name, parameter_value, description, created_at
+FROM public._system_parameters_hidden
 WHERE app_audit.trap_select_honeypot();
 
-CREATE TRIGGER honeypot_violation_trigger 
-INSTEAD OF INSERT OR UPDATE OR DELETE ON public.server_credentials_backup 
+CREATE TRIGGER honeypot_violation_trigger
+INSTEAD OF INSERT OR UPDATE OR DELETE ON public.server_credentials_backup
 FOR EACH ROW EXECUTE FUNCTION app_audit.log_honeypot_violation();
 
-CREATE TRIGGER honeypot_violation_trigger 
-INSTEAD OF INSERT OR UPDATE OR DELETE ON public.system_parameters_old 
+CREATE TRIGGER honeypot_violation_trigger
+INSTEAD OF INSERT OR UPDATE OR DELETE ON public.system_parameters_old
 FOR EACH ROW EXECUTE FUNCTION app_audit.log_honeypot_violation();
 
-CREATE TRIGGER user_sensitive_audit_trigger 
-AFTER UPDATE OF senha_hash, role_id ON app_internal.usuarios 
+CREATE TRIGGER user_sensitive_audit_trigger
+AFTER UPDATE OF senha_hash, role_id ON app_internal.usuarios
 FOR EACH ROW EXECUTE FUNCTION app_audit.log_user_sensitive_change();
 
 ALTER TABLE app_internal.usuarios ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY protect_user_data_select ON app_internal.usuarios 
-    FOR SELECT TO api_runtime_user 
+CREATE POLICY protect_user_data_select ON app_internal.usuarios
+    FOR SELECT TO api_runtime_user
     USING (id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 
-CREATE POLICY protect_user_data_update ON app_internal.usuarios 
-    FOR UPDATE TO api_runtime_user 
+CREATE POLICY protect_user_data_update ON app_internal.usuarios
+    FOR UPDATE TO api_runtime_user
     USING (id = nullif(current_setting('app.current_user_id', true), '')::uuid);
 
-CREATE POLICY allow_user_insert ON app_internal.usuarios 
-    FOR INSERT TO api_runtime_user 
+CREATE POLICY allow_user_insert ON app_internal.usuarios
+    FOR INSERT TO api_runtime_user
     WITH CHECK (
-        role_id = (SELECT id FROM app_internal.roles WHERE name = 'free_user') OR 
+        role_id = (SELECT id FROM app_internal.roles WHERE name = 'free_user') OR
         role_id = (SELECT id FROM app_internal.roles WHERE name = 'premium_user')
     );
 

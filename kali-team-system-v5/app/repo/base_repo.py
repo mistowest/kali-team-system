@@ -1,35 +1,23 @@
 """
-Base repository providing common CRUD operations.
+Base repository class providing common CRUD operations.
 """
-from typing import Generic, TypeVar, Type, List, Optional, Dict, Any
-from uuid import UUID
 
+from typing import Generic, TypeVar, Type, Optional, List, Dict, Any
 from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import DeclarativeBase
+from app.models.base import Base
 
-ModelType = TypeVar("ModelType", bound=DeclarativeBase)
+# Generic type for SQLAlchemy models
+T = TypeVar("T", bound=Base)
 
+class BaseRepository(Generic[T]):
+    """Base repository with common CRUD operations."""
 
-class BaseRepository(Generic[ModelType]):
-    """
-    Base repository with common CRUD operations.
-
-    Type Parameters:
-        ModelType: The SQLAlchemy model type
-    """
-
-    def __init__(self, model: Type[ModelType], session: AsyncSession):
-        """
-        Initialize repository with model and session.
-
-        Args:
-            model: SQLAlchemy model class
-            session: Async database session
-        """
-        self.model = model
+    def __init__(self, session: AsyncSession, model: Type[T]):
         self.session = session
+        self.model = model
 
+<<<<<<< HEAD:kali-team-system-v5/app/repo/base_repo.py
     def _coerce_id(self, id: UUID | str) -> UUID | str:
         """Coerce UUID strings to UUID objects for PostgreSQL UUID columns."""
         if isinstance(id, str):
@@ -49,57 +37,44 @@ class BaseRepository(Generic[ModelType]):
         Returns:
             ModelType | None: Found record or None
         """
+=======
+    async def get_by_id(self, id: str) -> Optional[T]:
+        """Get a record by its ID."""
+>>>>>>> 47e3b6e45e32f24429860ed922d42ea972fd013d:app/repo/base_repo.py
         result = await self.session.execute(
             select(self.model).where(self.model.id == self._coerce_id(id))
         )
         return result.scalar_one_or_none()
 
-    async def get_multi(
-        self,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[ModelType]:
-        """
-        Get multiple records with pagination.
-
-        Args:
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[ModelType]: List of records
-        """
+    async def get_all(self, limit: int = 100, offset: int = 0) -> List[T]:
+        """Get all records with pagination."""
         result = await self.session.execute(
             select(self.model)
-            .offset(skip)
             .limit(limit)
+            .offset(offset)
         )
         return result.scalars().all()
 
-    async def create(self, obj_in: Dict[str, Any]) -> ModelType:
-        """
-        Create a new record.
-
-        Args:
-            obj_in: Dictionary of field values
-
-        Returns:
-            ModelType: Created record
-        """
-        db_obj = self.model(**obj_in)
-        self.session.add(db_obj)
+    async def create(self, obj_in: Dict[str, Any]) -> T:
+        """Create a new record."""
+        obj = self.model(**obj_in)
+        self.session.add(obj)
         await self.session.commit()
-        await self.session.refresh(db_obj)
-        return db_obj
+        await self.session.refresh(obj)
+        return obj
 
-    async def update(
-        self,
-        id: UUID,
-        obj_in: Dict[str, Any]
-    ) -> Optional[ModelType]:
-        """
-        Update a record by ID.
+    async def update(self, id: str, obj_in: Dict[str, Any]) -> Optional[T]:
+        """Update a record by ID."""
+        obj = await self.get_by_id(id)
+        if obj:
+            for field, value in obj_in.items():
+                if hasattr(obj, field):
+                    setattr(obj, field, value)
+            await self.session.commit()
+            await self.session.refresh(obj)
+        return obj
 
+<<<<<<< HEAD:kali-team-system-v5/app/repo/base_repo.py
         Args:
             id: Record ID
             obj_in: Dictionary of field values to update
@@ -130,14 +105,19 @@ class BaseRepository(Generic[ModelType]):
         )
         await self.session.commit()
         return result.rowcount > 0
+=======
+    async def delete(self, id: str) -> bool:
+        """Delete a record by ID."""
+        obj = await self.get_by_id(id)
+        if obj:
+            await self.session.delete(obj)
+            await self.session.commit()
+            return True
+        return False
+>>>>>>> 47e3b6e45e32f24429860ed922d42ea972fd013d:app/repo/base_repo.py
 
     async def count(self) -> int:
-        """
-        Count total number of records.
-
-        Returns:
-            int: Total count
-        """
+        """Count total records."""
         result = await self.session.execute(
             select(self.model.id)
         )

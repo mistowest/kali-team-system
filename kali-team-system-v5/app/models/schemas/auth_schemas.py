@@ -1,88 +1,52 @@
 """
-Pydantic schemas for authentication-related requests and responses.
+Pydantic schemas for authentication requests and responses.
 """
-from datetime import datetime
-from typing import Optional
+
 from pydantic import BaseModel, EmailStr, Field
+from typing import Optional
+from datetime import datetime
 
-
-class TokenBase(BaseModel):
-    """Base token schema."""
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-
-
-class TokenResponse(TokenBase):
-    """Token response schema."""
-    expires_in: int
-
-
-class TokenPayload(BaseModel):
-    """JWT token payload schema."""
-    sub: Optional[str] = None
-    role: Optional[str] = None
-    tipo_plano: Optional[str] = None
-    exp: Optional[int] = None
-    iat: Optional[int] = None
-    jti: Optional[str] = None
-
-
+# User registration
 class UserRegister(BaseModel):
-    """User registration request schema."""
-    email: EmailStr = Field(..., description="User's email address")
-    password: str = Field(
-        ...,
-        min_length=8,
-        max_length=100,
-        description="User's password"
-    )
+    email: EmailStr = Field(..., example="user@example.com")
+    password: str = Field(..., min_length=8, example="securepassword123")
 
-
-class UserRegisterResponse(BaseModel):
-    """User registration response schema."""
-    id: str
-    email: str
-    tipo_plano: str
-    criado_em: datetime
-    mensagem: str = "User registered successfully"
-
-
+# User login
 class UserLogin(BaseModel):
-    """User login request schema."""
-    email: EmailStr = Field(..., description="User's email address")
-    password: str = Field(..., description="User's password")
+    email: EmailStr = Field(..., example="user@example.com")
+    password: str = Field(..., example="securepassword123")
 
-
-class UserLoginResponse(BaseModel):
-    """User login response schema."""
+# Token response
+class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
-    user_id: str
-    email: str
+
+# Token refresh request
+class TokenRefresh(BaseModel):
+    refresh_token: str
+
+# User response (what we return to client)
+class UserResponse(BaseModel):
+    id: str
+    email: str  # Note: In real app, we wouldn't return actual email for security
     tipo_plano: str
-    expires_in: int
+    role: str
+    criado_em: datetime
 
+    class Config:
+        from_attributes = True
 
-class RefreshTokenRequest(BaseModel):
-    """Refresh token request schema."""
-    refresh_token: str = Field(..., description="Valid refresh token")
+# User update (for profile updates)
+class UserUpdate(BaseModel):
+    password: Optional[str] = Field(None, min_length=8)
+    # Note: email and other fields would be handled separately for security
 
+# Forgot password
+class ForgotPassword(BaseModel):
+    email: EmailStr = Field(..., example="user@example.com")
 
-class RefreshTokenResponse(BaseModel):
-    """Refresh token response schema."""
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    expires_in: int
-
-
-class LogoutResponse(BaseModel):
-    """Logout response schema."""
-    mensagem: str = "Successfully logged out"
-
-
-class HTTPErrorResponse(BaseModel):
-    """Standard HTTP error response schema."""
-    detail: str
+# Reset password
+class ResetPassword(BaseModel):
+    token: str = Field(..., example="reset-token-here")
+    password: str = Field(..., min_length=8, example="newpassword123")
