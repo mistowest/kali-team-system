@@ -160,13 +160,9 @@ async def honeypot_env_backup(
     request: Request,
     templates: Jinja2Templates = Depends(get_templates)
 ):
-
     return templates.TemplateResponse(
         "pages/honeypots/backup_env_bak.html",
-        {
-            "request": request,
-            "now": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        }
+        {"request": request}
     )
     
 #@router.get("/backup/.env.bak")
