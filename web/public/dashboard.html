@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-base" content="">
+    <title>CalangoTube - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    
+</head>
+<body>
+    <div id="app">
+        
+<div class="container">
+  <header class="page-header mb-5">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-subtitle">Visão geral da sua conta e atividade</p>
+  </header>
+
+  <div class="dashboard-grid">
+    <!-- Welcome Section -->
+    <section class="welcome-card dashboard-item">
+      <div class="welcome-header">
+        <h2>Olá, Usuário!</h2>
+        <p class="welcome-subtitle">Bem-vindo de volta ao CalangoTube</p>
+      </div>
+      <div class="welcome-body">
+        <p>Seu plano: <span class="badge badge--premium"></span></p>
+        <p>Status da conta: <span class="status-active">Ativa</span></p>
+      </div>
+      <div class="welcome-actions">
+        <a href="/catalogo" class="btn btn-outline">Explorar Catálogo</a>
+        <a href="/minha-lista" class="btn btn-primary">Ver Minha Lista</a>
+      </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-card dashboard-item">
+      <h2 class="section-title">Sua Atividade</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3 class="stat-number" id="dash-total-watched">0</h3>
+          <p class="stat-label">Episódios Assistidos</p>
+        </div>
+        <div class="stat-card">
+          <h3 class="stat-number" id="dash-total-hours">0</h3>
+          <p class="stat-label">Horas Assistidas</p>
+        </div>
+        <div class="stat-card">
+          <h3 class="stat-number" id="dash-series-following">0</h3>
+          <p class="stat-label">Series Seguindo</p>
+        </div>
+        <div class="stat-card">
+          <h3 class="stat-number" id="dash-favorites-count">0</h3>
+          <p class="stat-label">Favoritos</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Continue Watching Section -->
+    <section class="continue-watching-card dashboard-item">
+      <h2 class="section-title">Continue Assistindo</h2>
+      <div id="continue-watching-list" class="anime-grid">
+        <div class="empty-state">
+          <div class="empty-state-icon">📺</div>
+          <h3 class="empty-state-title">Nenhum episodio em andamento</h3>
+          <p class="empty-state-description">
+            Comece a assistir um anime para ver seu progresso aqui.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- New Releases Section -->
+    <section class="new-releases-card dashboard-item">
+      <h2 class="section-title">Novos Lançamentos</h2>
+      <div id="new-releases-list" class="anime-grid">
+        <div class="loading-indicator dashboard-loading-state">
+          <div class="spinner"></div>
+          <p>Carregando novos lançamentos...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recommendations Section -->
+    <section class="recommendations-card dashboard-item">
+      <h2 class="section-title">Recomendados para Você</h2>
+      <div id="recommendations-list" class="anime-grid">
+        <div class="empty-state">
+          <div class="empty-state-icon">💡</div>
+          <h3 class="empty-state-title">Sem recomendações ainda</h3>
+          <p class="empty-state-description">
+            As recomendações aparecerão aqui conforme você assistir mais animes.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+    </div>
+
+    <!-- Global modal container -->
+    <div id="modal-container"></div>
+
+    <script type="module" src="/static/js/api/client.js"></script>
+    <script type="module" src="/static/js/api/auth.js"></script>
+    <script type="module" src="/static/js/api/animes.js"></script>
+    <script type="module" src="/static/js/api/episodes.js"></script>
+    <script type="module" src="/static/js/api/users.js"></script>
+    <script type="module" src="/static/js/utils/sanitize.js"></script>
+    <script type="module" src="/static/js/utils/format.js"></script>
+    <script type="module" src="/static/js/utils/dom.js"></script>
+    <script type="module" src="/static/js/utils/cookie.js"></script>
+    <script type="module" src="/static/js/state/authStore.js"></script>
+    <script type="module" src="/static/js/state/initAuth.js"></script>
+    <script type="module" src="/static/js/state/playerStore.js"></script>
+    <script type="module" src="/static/js/components/anime-card.js"></script>
+    <script type="module" src="/static/js/components/modal.js"></script>
+    <script type="module" src="/static/js/components/comment-section.js"></script>
+
+    
+<script type="module" src="/static/js/pages/dashboard.page.js"></script>
+
+</body>
+</html>

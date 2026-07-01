@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Strong MFA Administrativo · CalangoTube</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Strong MFA Administrativo</h1>
+    <p>Use esta tela para provisionar ou verificar o TOTP de super_admin. O enrollment inicial exige step-up administrativo recente; rotação exige Strong MFA recente.</p>
+    <section>
+      <button id="enrollBtn">Iniciar enrollment TOTP</button>
+      <pre id="enrollOutput" aria-live="polite"></pre>
+      <p>Escaneie a URL otpauth em seu autenticador. O segredo é exibido uma única vez nesta resposta.</p>
+    </section>
+    <section>
+      <label for="code">Código TOTP</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" />
+      <button id="verifyBtn">Verificar Strong MFA</button>
+      <p id="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script type="module">
+    import { enrollAdminStrongMfa, verifyAdminStrongMfa } from '/static/js/api/auth.js';
+    const enrollBtn = document.getElementById('enrollBtn');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const output = document.getElementById('enrollOutput');
+    const statusEl = document.getElementById('status');
+    enrollBtn.addEventListener('click', async () => {
+      output.textContent = 'Solicitando enrollment...';
+      try {
+        const res = await enrollAdminStrongMfa();
+        output.textContent = `secret: ${res.data.secret}\n\notpauth_url: ${res.data.otpauth_url}`;
+      } catch (e) {
+        output.textContent = 'Enrollment indisponível. Faça admin step-up ou Strong MFA recente e tente novamente.';
+      }
+    });
+    verifyBtn.addEventListener('click', async () => {
+      statusEl.textContent = 'Verificando...';
+      try {
+        await verifyAdminStrongMfa(document.getElementById('code').value);
+        statusEl.textContent = 'Strong MFA verificado para esta sessão.';
+      } catch (e) {
+        statusEl.textContent = 'Código inválido, expirado ou temporariamente bloqueado.';
+      }
+    });
+  </script>
+</body>
+</html>

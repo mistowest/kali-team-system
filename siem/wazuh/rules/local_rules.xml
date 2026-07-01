@@ -1,0 +1,101 @@
+<group name="calangotube,web,honeypot,secure_key,bait,">
+  <rule id="100010" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="app">^calangotube-web$</field>
+    <description>CalangoTube application security event</description>
+  </rule>
+
+  <rule id="100011" level="10">
+    <if_sid>100010</if_sid>
+    <field name="event_type">honeypot_route_touched|honeypot_contextual_api_route|honeypot_contextual_web_route</field>
+    <description>Contextual honeypot touched by $(client_addr): $(details.path)</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+
+  <rule id="100012" level="12">
+    <if_sid>100011</if_sid>
+    <field name="GeoIP.country_code">!BR</field>
+    <description>Critical honeypot hit from non-BR IP $(client_addr) [$(GeoIP.country_code)]</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+
+  <rule id="100013" level="11">
+    <if_sid>100010</if_sid>
+    <field name="event_type">bait_price_manipulation</field>
+    <description>Client-side price bait manipulation by $(client_addr)</description>
+    <mitre><id>T1565</id></mitre>
+  </rule>
+
+  <rule id="100014" level="11">
+    <if_sid>100010</if_sid>
+    <field name="event_type">bait_item_claim_attempt</field>
+    <description>Bait item claim attempt by $(client_addr)</description>
+    <mitre><id>T1565</id></mitre>
+  </rule>
+
+  <rule id="100015" level="12">
+    <if_sid>100010</if_sid>
+    <field name="event_type">honeypot_fake_admin_login_success</field>
+    <description>Fake admin console bait credentials admin:admin accepted from $(client_addr)</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <rule id="100016" level="10">
+    <if_sid>86600</if_sid>
+    <field name="app">^calangotube-web$</field>
+    <field name="event_type">^honeypot_fake_admin_panel_view$|^honeypot_fake_admin_login_failed$</field>
+    <description>Fake administrative surface touched by $(client_addr)</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+
+  <rule id="100017" level="11">
+    <if_sid>100010</if_sid>
+    <field name="event_type">bait_anime_access_attempt</field>
+    <description>Unlisted bait anime accessed by $(client_addr): $(details.supplied_identifier)</description>
+    <mitre><id>T1565</id></mitre>
+  </rule>
+
+  <rule id="100018" level="10">
+    <if_sid>100010</if_sid>
+    <field name="event_type">honeypot_client_tamper_signal</field>
+    <description>Client anti-inspection/tamper signal by $(client_addr): $(details.reason)</description>
+    <mitre><id>T1027</id></mitre>
+  </rule>
+
+  <rule id="100019" level="12">
+    <if_sid>100010</if_sid>
+    <field name="event_type">bait_login_field_tampering|bait_registration_field_tampering|honeypot_fake_admin_overpost_tamper</field>
+    <description>Hidden/forbidden form field bait tripped by $(client_addr)</description>
+    <mitre><id>T1565</id></mitre>
+  </rule>
+
+  <rule id="100020" level="10">
+    <if_sid>100010</if_sid>
+    <field name="event_type">secure_key_access|secure_source_path_probe</field>
+    <field name="details.status">failed</field>
+    <description>Invalid secure source access attempt by $(client_addr)</description>
+    <mitre><id>T1552</id></mitre>
+  </rule>
+
+  <rule id="100021" level="6">
+    <if_sid>100010</if_sid>
+    <field name="event_type">secure_key_access</field>
+    <field name="details.status">success</field>
+    <description>Audited secure source access success by $(client_addr). Confirm with authorized operator.</description>
+  </rule>
+
+  <rule id="100022" level="12">
+    <if_sid>100010</if_sid>
+    <field name="event_type">honeypot_contextual_api_route</field>
+    <field name="details.bait_kind">contextual_streaming_low_interaction_route</field>
+    <description>Streaming/API contextual honeypot hit by $(client_addr): $(details.path)</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+
+  <rule id="100023" level="11">
+    <if_sid>100010</if_sid>
+    <field name="event_type">honeypot_contextual_web_route</field>
+    <description>Web contextual honeypot hit by $(client_addr): $(details.path)</description>
+    <mitre><id>T1595</id></mitre>
+  </rule>
+</group>

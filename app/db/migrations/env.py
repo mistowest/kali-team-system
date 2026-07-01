@@ -4,7 +4,10 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from alembic import context
-from app.config.config import get_settings
+import os
+from pathlib import Path
+from urllib.parse import quote
+
 from app.models.base import Base
 import app.models  # noqa: F401 - populate Base.metadata for Alembic
 
@@ -27,10 +30,30 @@ target_metadata = Base.metadata
 # ... etc.
 
 
+def _read_secret_file(path: str | None) -> str | None:
+    if not path:
+        return None
+    return Path(path).read_text(encoding="utf-8").strip()
+
+
 def get_url() -> str:
-    """Get database URL from settings."""
-    settings = get_settings()
-    return str(settings.DATABASE_URL)
+    """Get database URL for Alembic without loading full application secrets."""
+    explicit_url = os.getenv("ALEMBIC_DATABASE_URL")
+    if explicit_url:
+        return explicit_url
+    server = os.getenv("POSTGRES_SERVER", "db")
+    port = os.getenv("POSTGRES_PORT", "5432")
+    database = os.getenv("POSTGRES_DB", "calangotube")
+    username = os.getenv("POSTGRES_USER") or os.getenv("POSTGRES_MIGRATION_USER") or "calangotube_migrator"
+    password = (
+        _read_secret_file(os.getenv("POSTGRES_PASSWORD_FILE"))
+        or _read_secret_file(os.getenv("POSTGRES_MIGRATION_PASSWORD_FILE"))
+        or os.getenv("POSTGRES_PASSWORD")
+        or os.getenv("POSTGRES_MIGRATION_PASSWORD")
+    )
+    if not password:
+        raise RuntimeError("Alembic requires POSTGRES_PASSWORD[_FILE] or ALEMBIC_DATABASE_URL")
+    return f"postgresql+asyncpg://{quote(username, safe='')}:{quote(password, safe='')}@{server}:{port}/{quote(database, safe='')}"
 
 
 def run_migrations_offline() -> None:

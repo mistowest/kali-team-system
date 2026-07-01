@@ -1,0 +1,1 @@
+{"app":"calangotube-web","type":"bait_anime_access_attempt","event_type":"bait_anime_access_attempt","client_addr":"198.51.100.43","src_ip":"198.51.100.43","severity":"high","score":98,"details":{"source":"club_penguin_style_bait_anime","supplied_identifier":"oni-internal-premium-archive","route_kind":"anime_detail"}}

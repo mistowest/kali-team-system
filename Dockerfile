@@ -1,50 +1,37 @@
 # Dockerfile for CalangoTube API
-# Multi-stage build for smaller production image
+# Multi-stage build for smaller production image.
+# Production CI should pass digest-pinned image refs, for example:
+#   --build-arg PYTHON_BUILDER_IMAGE=python:3.12.11-slim-bookworm@sha256:<digest>
+#   --build-arg PYTHON_RUNTIME_IMAGE=python:3.12.11-slim-bookworm@sha256:<digest>
+
+ARG PYTHON_BUILDER_IMAGE
+ARG PYTHON_RUNTIME_IMAGE
 
 # Stage 1: Build stage
-FROM python:3.12-slim AS builder
+FROM ${PYTHON_BUILDER_IMAGE} AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements and install Python dependencies
-COPY requirements.txt .
-RUN pip install --user --no-cache-dir -r requirements.txt
+COPY requirements.prod.lock .
+RUN pip install --user --no-cache-dir --require-hashes -r requirements.prod.lock
 
 # Stage 2: Production stage
-FROM python:3.12-slim
+FROM ${PYTHON_RUNTIME_IMAGE}
 
-# Set working directory
 WORKDIR /app
 
-# Create non-root user
 RUN useradd --create-home --shell /bin/bash appuser
 
-# Install postgresql-client for pg_isready
-RUN apt-get update && apt-get install -y postgresql-client && rm -rf /var/lib/apt/lists/*
-
-# Copy installed packages from builder
 COPY --from=builder /root/.local /home/appuser/.local
-
-# Copy application code
 COPY . .
 
-# Change ownership to non-root user
-RUN chown -R appuser:appuser /app
-
-# Switch to non-root user
+RUN chown -R appuser:appuser /app && chmod +x /app/entrypoint.sh
 USER appuser
 
-# Add local user's bin to PATH
 ENV PATH=/home/appuser/.local/bin:$PATH
-
-# Expose port
 EXPOSE 8000
-
-# Entrypoint script
 ENTRYPOINT ["/app/entrypoint.sh"]

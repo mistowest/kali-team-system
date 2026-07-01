@@ -1,0 +1,5 @@
+<!-- CalangoTube JSON security events. -->
+<decoder name="calangotube-json">
+  <prematch>calangotube-web</prematch>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>

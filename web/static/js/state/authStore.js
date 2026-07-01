@@ -1,101 +1,63 @@
-// Auth Store
-// Manages authentication state using CustomEvent for pub/sub
+import { getCurrentUser } from '../api/auth.js';
 
 let user = null;
 let isAuthenticated = false;
 
-// Event types
 export const AUTH_EVENTS = {
   LOGIN: 'auth:login',
   LOGOUT: 'auth:logout',
   USER_UPDATE: 'auth:userUpdate'
 };
 
-/**
- * Set user data and authentication state
- * @param {Object} userData - User data from API
- */
-export function setUser(userData) {
-  user = userData;
-  isAuthenticated = !!userData;
-
-  // Dispatch event for listeners
-  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.USER_UPDATE, {
-    detail: { user, isAuthenticated }
-  }));
-
-  if (isAuthenticated) {
-    document.dispatchEvent(new CustomEvent(AUTH_EVENTS.LOGIN, {
-      detail: { user }
-    }));
-  } else {
-    document.dispatchEvent(new CustomEvent(AUTH_EVENTS.LOGOUT, {}));
-  }
+function normalizeUserProfile(userData) {
+  if (!userData || typeof userData !== 'object') return null;
+  return {
+    id: String(userData.id || userData.user_id || ''),
+    email: String(userData.email || ''),
+    tipo_plano: String(userData.tipo_plano || 'free'),
+    effective_plan: String(userData.effective_plan || userData.tipo_plano || 'free'),
+    plan_status: String(userData.plan_status || 'free'),
+  };
 }
 
-/**
- * Get current user data
- * @returns {Object|null} User data or null if not authenticated
- */
+export function setUser(userData) {
+  user = normalizeUserProfile(userData);
+  isAuthenticated = !!(user && user.id);
+
+  const safeDetail = { user, isAuthenticated };
+  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.USER_UPDATE, { detail: safeDetail }));
+  document.dispatchEvent(new CustomEvent(isAuthenticated ? AUTH_EVENTS.LOGIN : AUTH_EVENTS.LOGOUT, {
+    detail: isAuthenticated ? safeDetail : {}
+  }));
+}
+
 export function getUser() {
   return user;
 }
 
-/**
- * Check if user is authenticated
- * @returns {boolean} True if authenticated
- */
 export function isUserAuthenticated() {
   return isAuthenticated;
 }
 
-/**
- * Clear user data and set unauthenticated state
- */
+export const isAuthenticatedUser = isUserAuthenticated;
+
 export function clearUser() {
   user = null;
   isAuthenticated = false;
-
   document.dispatchEvent(new CustomEvent(AUTH_EVENTS.LOGOUT, {}));
-  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.USER_UPDATE, {
-    detail: { user, isAuthenticated }
-  }));
+  document.dispatchEvent(new CustomEvent(AUTH_EVENTS.USER_UPDATE, { detail: { user, isAuthenticated } }));
 }
 
-/**
- * Subscribe to auth state changes
- * @param {string} eventType - One of AUTH_EVENTS
- * @param {Function} callback - Callback function
- * @returns {Function} Unsubscribe function
- */
 export function onAuthChange(eventType, callback) {
   const handler = (e) => callback(e.detail);
   document.addEventListener(eventType, handler);
-
-  // Return unsubscribe function
-  return () => {
-    document.removeEventListener(eventType, handler);
-  };
+  return () => document.removeEventListener(eventType, handler);
 }
 
-/**
- * Initialize auth state from existing session (if any)
- * This would typically check for a session cookie or make an API call
- * For now, we'll leave it empty as the apiFetch client handles 401 responses
- */
 export async function initAuthState() {
   try {
-    // Try to get current user info
-    const response = await fetch(`${API_BASE}/api/v1/auth/me`, {
-      credentials: 'include'
-    });
-
-    if (response.ok) {
-      const userData = await response.json();
-      setUser(userData);
-    } else {
-      clearUser();
-    }
+    const response = await getCurrentUser();
+    setUser(response.data || response);
   } catch (error) {
     clearUser();
   }

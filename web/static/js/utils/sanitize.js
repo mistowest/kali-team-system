@@ -1,4 +1,6 @@
-// Sanitization utilities.
+// Sanitization utilities. Prefer utils/dom.js for new DOM construction.
+
+import { createElement as createDomElement } from './dom.js';
 
 export function setTextSafely(element, text) {
   if (element) {
@@ -8,30 +10,16 @@ export function setTextSafely(element, text) {
 
 export function escapeHtml(str) {
   if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 export function createSafeElement(tag, { className, text, attrs = {} } = {}) {
-  const el = document.createElement(tag);
-
-  if (className) {
-    el.className = className;
-  }
-
-  if (text !== undefined) {
-    el.textContent = text;
-  }
-
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key.toLowerCase().startsWith('on')) {
-      continue;
-    }
-    el.setAttribute(key, value);
-  }
-
-  return el;
+  return createDomElement(tag, { className, text, attrs });
 }
 
 export function sanitizeText(str) {

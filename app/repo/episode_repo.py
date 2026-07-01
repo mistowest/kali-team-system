@@ -1,117 +1,72 @@
 """
 Episode repository for episode-specific database operations.
 """
-from typing import Optional, List
+from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy import select, and_
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.repo.base_repo import BaseRepository
+from app.models.anime_model import Anime
 from app.models.episode_model import Episode
+from app.repo.base_repo import BaseRepository
 
 
 class EpisodeRepository(BaseRepository[Episode]):
-    """
-    Repository for Episode model with episode-specific queries.
-    """
+    """Repository for Episode model."""
 
     def __init__(self, session: AsyncSession):
-        """Initialize episode repository."""
         super().__init__(Episode, session)
 
-    async def get_by_anime_and_number(
-        self,
-        anime_id: UUID,
-        numero: int
-    ) -> Optional[Episode]:
-        """
-        Get episode by anime ID and episode number.
-
-        Args:
-            anime_id: Anime ID
-            numero: Episode number
-
-        Returns:
-            Episode | None: Found episode or None
-        """
+    async def get_by_anime_and_number(self, anime_id: UUID, numero: int) -> Optional[Episode]:
         result = await self.session.execute(
-            select(Episode).where(
-                and_(
-                    Episode.anime_id == anime_id,
-                    Episode.numero == numero
-                )
-            )
+            select(Episode).where(and_(Episode.anime_id == anime_id, Episode.numero == numero))
         )
         return result.scalar_one_or_none()
 
-    async def get_by_anime(
-        self,
-        anime_id: UUID,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[Episode]:
-        """
-        Get episodes for a specific anime.
-
-        Args:
-            anime_id: Anime ID
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[Episode]: List of episodes for the anime
-        """
+    async def get_available(self, id: UUID) -> Optional[Episode]:
         result = await self.session.execute(
             select(Episode)
-            .where(Episode.anime_id == anime_id)
-            .offset(skip)
-            .limit(limit)
-            .order_by(Episode.numero)
+            .join(Episode.anime)
+            .where(Episode.id == id, Anime.status_disponibilidade == "available")
         )
+        return result.scalar_one_or_none()
+
+    async def get_by_anime(self, anime_id: UUID, skip: int = 0, limit: int = 100, available_only: bool = True) -> List[Episode]:
+        stmt = select(Episode).where(Episode.anime_id == anime_id)
+        if available_only:
+            stmt = stmt.join(Episode.anime).where(Anime.status_disponibilidade == "available")
+        result = await self.session.execute(stmt.order_by(Episode.numero, Episode.id).offset(skip).limit(limit))
         return result.scalars().all()
 
-    async def get_premium_only(
-        self,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[Episode]:
-        """
-        Get episodes that are premium only.
-
-        Args:
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[Episode]: List of premium-only episodes
-        """
+    async def get_public_episodes(self, skip: int = 0, limit: int = 100) -> List[Episode]:
         result = await self.session.execute(
             select(Episode)
-            .where(Episode.premium_only == True)
+            .join(Episode.anime)
+            .where(Anime.status_disponibilidade == "available")
+            .order_by(Episode.id)
             .offset(skip)
             .limit(limit)
         )
         return result.scalars().all()
 
-    async def get_free_episodes(
-        self,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[Episode]:
-        """
-        Get episodes that are free (not premium only).
-
-        Args:
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[Episode]: List of free episodes
-        """
+    async def get_premium_only(self, skip: int = 0, limit: int = 100) -> List[Episode]:
         result = await self.session.execute(
             select(Episode)
-            .where(Episode.premium_only == False)
+            .join(Episode.anime)
+            .where(Episode.premium_only.is_(True), Anime.status_disponibilidade == "available")
+            .order_by(Episode.id)
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
+
+    async def get_free_episodes(self, skip: int = 0, limit: int = 100) -> List[Episode]:
+        result = await self.session.execute(
+            select(Episode)
+            .join(Episode.anime)
+            .where(Episode.premium_only.is_(False), Anime.status_disponibilidade == "available")
+            .order_by(Episode.id)
             .offset(skip)
             .limit(limit)
         )

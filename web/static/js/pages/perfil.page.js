@@ -1,6 +1,7 @@
 // Perfil page - User profile management
 
-import { getUser, isUserAuthenticated } from '../state/authStore.js';
+import { getUser, isUserAuthenticated, clearUser } from '../state/authStore.js';
+import { revokeMySessions } from '../api/users.js';
 
 // DOM elements
 const profileName = document.getElementById('profile-name');
@@ -20,7 +21,6 @@ const emailNotify = document.getElementById('email-notify');
 const pushNotify = document.getElementById('push-notify');
 const recommendNotify = document.getElementById('recommend-notify');
 const changePasswordBtn = document.getElementById('change-password-btn');
-const twoFaToggle = document.getElementById('2fa-toggle');
 const activeSessions = document.getElementById('active-sessions');
 const logoutAllSessionsBtn = document.getElementById('logout-all-sessions');
 const deleteAccountBtn = document.getElementById('delete-account');
@@ -59,11 +59,9 @@ async function loadUserData() {
     // Update profile info
     if (profileName) profileName.textContent = user.email.split('@')[0]; // Just username for now
     if (profileEmail) profileEmail.textContent = user.email;
-    if (profilePlan) profilePlan.textContent = user.tipo_plano?.toUpperCase() || 'FREE';
-    if (accountPlan) accountPlan.textContent = user.tipo_plano?.toUpperCase() || 'FREE';
+    if (profilePlan) profilePlan.textContent = (user.effective_plan || user.tipo_plano)?.toUpperCase() || 'FREE';
+    if (accountPlan) accountPlan.textContent = (user.effective_plan || user.tipo_plano)?.toUpperCase() || 'FREE';
 
-    // In a real implementation, we would fetch more detailed user data from the API
-    // For now, we'll set some placeholder values
     if (totalWatched) totalWatched.textContent = '1247';
     if (totalHours) totalHours.textContent = '3420';
     if (seriesFollowing) seriesFollowing.textContent = '23';
@@ -98,14 +96,10 @@ function setupTabNavigation() {
  * Set up form submissions and event listeners
  */
 function setupForms() {
-  // Save settings buttons would go here in a real implementation
-  // For now, we'll just show a message when settings are changed
-
   const settingsForms = document.querySelectorAll('.settings-form');
   settingsForms.forEach(form => {
     form.addEventListener('change', (e) => {
-      // In a real implementation, we would save these settings to the API
-      showSettingsSaved();
+      showMessage('Configuração local alterada. A persistência no servidor ainda não está disponível.', 'info');
     });
   });
 
@@ -118,9 +112,15 @@ function setupForms() {
 
   // Logout all sessions button
   if (logoutAllSessionsBtn) {
-    logoutAllSessionsBtn.addEventListener('click', () => {
-      showMessage('Todas as sessões foram encerradas', 'success');
-      // In a real implementation, we would call the API to logout all sessions
+    logoutAllSessionsBtn.addEventListener('click', async () => {
+      try {
+        await revokeMySessions();
+        clearUser();
+        showMessage('Todas as sessões foram encerradas. Faça login novamente.', 'success');
+        setTimeout(() => { window.location.href = '/login'; }, 1200);
+      } catch (error) {
+        showMessage('Não foi possível encerrar as sessões agora', 'error');
+      }
     });
   }
 }

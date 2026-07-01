@@ -26,9 +26,9 @@ export async function getHistory() {
  * @returns {Promise<Object>} Updated user data
  */
 export async function updateUserPlan(userId, plan) {
-  const response = await apiFetch(`/api/v1/users/me/plan`, {
+  const response = await apiFetch(`/api/v1/users/${encodeURIComponent(userId)}/plan`, {
     method: 'PUT',
-    body: JSON.stringify({ user_id: userId, novo_plano: plan })
+    body: JSON.stringify(typeof plan === 'object' ? plan : { novo_plano: plan })
   });
 
   return response.json();
@@ -41,12 +41,20 @@ export async function updateUserPlan(userId, plan) {
  * @returns {Promise<Object>} Updated user data
  */
 export async function updateUserRole(userId, roleId) {
-  const response = await apiFetch(`/api/v1/users/me/role`, {
+  const response = await apiFetch(`/api/v1/users/${encodeURIComponent(userId)}/role`, {
     method: 'PUT',
-    body: JSON.stringify({ user_id: userId, role_id: roleId })
+    body: JSON.stringify({ role_id: roleId })
   });
 
   return response.json();
 }
 
 // Note: Other user endpoints require super_admin role and would be in admin panel
+/**
+ * Revoke all current user's sessions.
+ * @returns {Promise<Object>} Updated user data
+ */
+export async function revokeMySessions() {
+  const response = await apiFetch('/api/v1/users/me/sessions/revoke', { method: 'POST' });
+  return response.json();
+}

@@ -1,57 +1,210 @@
 # Docker Compose file for CalangoTube
 
+x-api-env: &api-env
+  POSTGRES_SERVER: db
+  POSTGRES_USER: ${POSTGRES_APP_USER:-calangotube_app}
+  POSTGRES_PASSWORD_FILE: /run/secrets/postgres_app_password
+  POSTGRES_DB: ${POSTGRES_DB:-calangotube}
+  REDIS_PASSWORD_FILE: /run/secrets/redis_password
+  REDIS_URL: redis://redis:6379/0
+  MEDIA_ROOT: /app/data/media
+  REQUIRE_REDIS_RATE_LIMIT: "true"
+  ENABLE_TOKEN_PURGE_JOB: "true"
+  AUDIT_FAIL_CLOSED_FOR_MEDIUM_SEVERITY: "true"
+  SERVE_FRONTEND_FROM_API: "false"
+  MEDIA_GLOBAL_RATE_LIMIT_PER_MINUTE: "1200"
+  TRUST_PROXY_HEADERS: "true"
+  TRUSTED_PROXY_IPS: '["172.28.0.20"]'
+  RUN_MIGRATIONS: "false"
+  SECRET_KEY_FILE: /run/secrets/app_secret_key
+  ACCESS_TOKEN_SECRET_FILE: /run/secrets/access_token_secret
+  REFRESH_TOKEN_SECRET_FILE: /run/secrets/refresh_token_secret
+  CSRF_SIGNING_SECRET_FILE: /run/secrets/csrf_signing_secret
+  AUDIT_HASH_SECRET_FILE: /run/secrets/audit_hash_secret
+  ENTITLEMENT_SIGNING_SECRET_FILE: /run/secrets/entitlement_signing_secret
+  EMAIL_TOKEN_SECRET_FILE: /run/secrets/email_token_secret
+  PASSWORD_RESET_SECRET_FILE: /run/secrets/password_reset_secret
+  SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+  SECURITY_MONITORING_ENABLED: "true"
+  SECURITY_AUTO_BLOCK_ENABLED: "true"
+  SECURITY_WEBHOOK_ENABLED: ${SECURITY_WEBHOOK_ENABLED:-false}
+  DISCORD_WEBHOOK_URL_FILE: /run/secrets/discord_webhook_url
+  SECURITY_SIEM_JSON_LOG_ENABLED: "true"
+  SECURITY_SIEM_JSON_LOG_PATH: /app/data/logs/security-events.jsonl
+  HONEYPOT_ENABLED: "true"
+  SOURCE_ACCESS_ENABLED: ${SOURCE_ACCESS_ENABLED:-false}
+  SOURCE_ACCESS_TOKEN_SECRET_FILE: /run/secrets/source_access_token_secret
+  SECURITY_WAZUH_APP_NAME: calangotube-web
+
+x-api-secrets: &api-secrets
+  - postgres_app_password
+  - redis_password
+  - app_secret_key
+  - access_token_secret
+  - refresh_token_secret
+  - csrf_signing_secret
+  - audit_hash_secret
+  - entitlement_signing_secret
+  - email_token_secret
+  - password_reset_secret
+  - smtp_password
+  - discord_webhook_url
+  - source_access_token_secret
+
+x-build-args: &api-build-args
+  PYTHON_BUILDER_IMAGE: ${PYTHON_BUILDER_IMAGE:?set a digest-pinned PYTHON_BUILDER_IMAGE, e.g. python:3.12.11-slim-bookworm@sha256:<digest>}
+  PYTHON_RUNTIME_IMAGE: ${PYTHON_RUNTIME_IMAGE:?set a digest-pinned PYTHON_RUNTIME_IMAGE, e.g. python:3.12.11-slim-bookworm@sha256:<digest>}
+
 services:
-  # PostgreSQL database
   db:
-    image: postgres:16-alpine
+    image: ${POSTGRES_IMAGE:?set a digest-pinned POSTGRES_IMAGE, e.g. postgres:16.11-alpine@sha256:<digest>}
     container_name: calangotube_db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-calangotube}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-calangotube_bootstrap}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_bootstrap_password
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-calangotube_app}
+      POSTGRES_APP_PASSWORD_FILE: /run/secrets/postgres_app_password
+      POSTGRES_MIGRATION_USER: ${POSTGRES_MIGRATION_USER:-calangotube_migrator}
+      POSTGRES_MIGRATION_PASSWORD_FILE: /run/secrets/postgres_migration_password
+    secrets:
+      - postgres_bootstrap_password
+      - postgres_app_password
+      - postgres_migration_password
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    expose:
+      - "5432"
+    networks:
+      app_net:
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # API service
+  redis:
+    image: ${REDIS_IMAGE:?set a digest-pinned REDIS_IMAGE, e.g. redis:7.4.7-alpine@sha256:<digest>}
+    container_name: calangotube_redis
+    restart: unless-stopped
+    secrets:
+      - redis_config
+      - redis_password
+    command: ["redis-server", "/run/secrets/redis_config"]
+    volumes:
+      - redis_data:/data
+    expose:
+      - "6379"
+    networks:
+      app_net:
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  migrate:
+    build:
+      context: .
+      args:
+        <<: *api-build-args
+    profiles: ["migrate"]
+    environment:
+      POSTGRES_SERVER: db
+      POSTGRES_USER: ${POSTGRES_MIGRATION_USER:-calangotube_migrator}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_migration_password
+      POSTGRES_DB: ${POSTGRES_DB:-calangotube}
+      POSTGRES_PORT: "5432"
+    secrets:
+      - postgres_migration_password
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      app_net:
+    entrypoint: ["alembic"]
+    command: ["upgrade", "head"]
+
   api:
-    build: .
+    build:
+      context: .
+      args:
+        <<: *api-build-args
     container_name: calangotube_api
     restart: unless-stopped
     env_file:
       - .env
     environment:
-      # Database connection
-      POSTGRES_SERVER: db
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-calangotube}
-    ports:
-      - "8000:8000"
+      <<: *api-env
+    secrets: *api-secrets
+    expose:
+      - "8000"
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     volumes:
-      - ./data:/app/data  # For logs and other persistent data
+      - ./data:/app/data
+    networks:
+      app_net:
 
-  # Frontend service
   web:
     build:
       context: ./web
       dockerfile: Dockerfile
+      args:
+        NGINX_IMAGE: ${NGINX_IMAGE:?set a digest-pinned NGINX_IMAGE, e.g. nginx:1.29.3-alpine@sha256:<digest>}
     ports:
-      - "4321:80"
-    environment:
-      - PUBLIC_API_URL=https://neverland.lat
+      - "127.0.0.1:4321:80"
     depends_on:
       - api
+    networks:
+      app_net:
+        ipv4_address: 172.28.0.20
 
 volumes:
   postgres_data:
+  redis_data:
+
+secrets:
+  postgres_bootstrap_password:
+    file: ./secrets/postgres_bootstrap_password.txt
+  postgres_app_password:
+    file: ./secrets/postgres_app_password.txt
+  postgres_migration_password:
+    file: ./secrets/postgres_migration_password.txt
+  redis_password:
+    file: ./secrets/redis_password.txt
+  redis_config:
+    file: ./secrets/redis.conf
+  app_secret_key:
+    file: ./secrets/app_secret_key.txt
+  access_token_secret:
+    file: ./secrets/access_token_secret.txt
+  refresh_token_secret:
+    file: ./secrets/refresh_token_secret.txt
+  csrf_signing_secret:
+    file: ./secrets/csrf_signing_secret.txt
+  audit_hash_secret:
+    file: ./secrets/audit_hash_secret.txt
+  entitlement_signing_secret:
+    file: ./secrets/entitlement_signing_secret.txt
+  email_token_secret:
+    file: ./secrets/email_token_secret.txt
+  password_reset_secret:
+    file: ./secrets/password_reset_secret.txt
+  smtp_password:
+    file: ./secrets/smtp_password.txt
+  discord_webhook_url:
+    file: ./secrets/discord_webhook_url.txt
+  source_access_token_secret:
+    file: ./secrets/source_access_token_secret.txt
+
+networks:
+  app_net:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

@@ -1,0 +1,1 @@
+{"app":"calangotube-web","type":"honeypot_fake_admin_login_success","event_type":"honeypot_fake_admin_login_success","client_addr":"198.51.100.42","src_ip":"198.51.100.42","severity":"critical","score":100,"details":{"path":"/admin","bait_kind":"fake_admin_panel_credentials","username":"admin","credential_pair":"admin:admin"}}

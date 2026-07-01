@@ -1,0 +1,1 @@
+{"app":"calangotube-web","type":"honeypot_contextual_api_route","event_type":"honeypot_contextual_api_route","client_addr":"198.51.100.45","src_ip":"198.51.100.45","severity":"critical","score":100,"details":{"path":"/api/v1/admin/source/download","bait_kind":"contextual_streaming_low_interaction_route"}}

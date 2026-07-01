@@ -112,3 +112,29 @@ share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+
+# Local env/secrets
+.env
+.env.local
+.env.*
+!.env.example
+!.env.example.production
+secrets/*.txt
+secrets/redis.conf
+
+# Runtime data
+data/logs/*
+data/media/*
+*.log
+
+# Python/cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local packages/backups
+*.tar.gz
+*.zip
+backup-*

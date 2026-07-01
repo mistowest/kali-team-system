@@ -1,0 +1,77 @@
+# Wazuh SIEM single-node stack for CalangoTube security monitoring.
+# Lab quick start: make up-full
+# Production: use real certificates/passwords and a Wazuh agent on the Docker host for DOCKER-USER Active Response.
+services:
+  wazuh.indexer:
+    image: wazuh/wazuh-indexer:${WAZUH_VERSION:-4.14.5}
+    container_name: calangotube_wazuh_indexer
+    restart: unless-stopped
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
+      bootstrap.memory_lock: "true"
+      discovery.type: single-node
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - wazuh_indexer_data:/var/lib/wazuh-indexer
+    ports:
+      - "127.0.0.1:9200:9200"
+    networks:
+      wazuh_net:
+
+  wazuh.manager:
+    image: wazuh/wazuh-manager:${WAZUH_VERSION:-4.14.5}
+    container_name: calangotube_wazuh_manager
+    restart: unless-stopped
+    depends_on:
+      - wazuh.indexer
+    environment:
+      INDEXER_URL: https://wazuh.indexer:9200
+      FILEBEAT_SSL_VERIFICATION_MODE: none
+      WAZUH_MANAGER_API_USER: ${WAZUH_MANAGER_API_USER:-wazuh-wui}
+      WAZUH_MANAGER_API_PASSWORD: ${WAZUH_MANAGER_API_PASSWORD:?set a strong Wazuh API password}
+    volumes:
+      - wazuh_manager_data:/var/ossec/data
+      - ./data/logs:/var/ossec/calangotube-logs:ro
+      - ./siem/wazuh/rules/local_rules.xml:/var/ossec/etc/rules/local_rules.xml:ro
+      - ./siem/wazuh/decoders/local_decoder.xml:/var/ossec/etc/decoders/local_decoder.xml:ro
+      - ./siem/wazuh/manager/ossec.conf.snippet.xml:/var/ossec/etc/calangotube-ossec.conf.snippet.xml:ro
+      - ./siem/wazuh/active-response/bin/smart-docker-block.py:/var/ossec/active-response/bin/smart-docker-block.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:1514:1514/udp"
+      - "127.0.0.1:1515:1515"
+      - "127.0.0.1:55000:55000"
+    networks:
+      wazuh_net:
+
+  wazuh.dashboard:
+    image: wazuh/wazuh-dashboard:${WAZUH_VERSION:-4.14.5}
+    container_name: calangotube_wazuh_dashboard
+    restart: unless-stopped
+    depends_on:
+      - wazuh.indexer
+      - wazuh.manager
+    environment:
+      INDEXER_URL: https://wazuh.indexer:9200
+      WAZUH_API_URL: https://wazuh.manager
+      DASHBOARD_USERNAME: ${WAZUH_DASHBOARD_USERNAME:-admin}
+      DASHBOARD_PASSWORD: ${WAZUH_DASHBOARD_PASSWORD:?set a strong dashboard password}
+      API_USERNAME: ${WAZUH_MANAGER_API_USER:-wazuh-wui}
+      API_PASSWORD: ${WAZUH_MANAGER_API_PASSWORD:?set a strong Wazuh API password}
+    ports:
+      - "127.0.0.1:5601:5601"
+    networks:
+      wazuh_net:
+
+volumes:
+  wazuh_indexer_data:
+  wazuh_manager_data:
+
+networks:
+  wazuh_net:

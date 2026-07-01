@@ -1,0 +1,1 @@
+{"app":"calangotube-web","event_type":"honeypot_route_touched","severity":"critical","client_addr":"198.51.100.42","score":100,"interpretation":"Interaction with a non-public honeypot route","action_taken":"ip_blocked_temporary","details":{"path":"/.env","method":"GET"}}

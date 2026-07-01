@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-base" content="">
+    <title>CalangoTube - Minha Lista</title>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    
+</head>
+<body>
+    <div id="app">
+        
+<div class="container">
+  <header class="page-header mb-5">
+    <h1 class="page-title">Minha Lista</h1>
+    <p class="page-subtitle">Animes que você está acompanhando</p>
+  </div>
+
+  <div class="list-container">
+    <div id="list-empty" class="empty-state">
+      <div class="empty-state-icon">📋</div>
+      <h3 class="empty-state-title">Sua lista está vazia</h3>
+      <p class="empty-state-description">
+        Você ainda não adicionou nenhum anime à sua lista.
+        Explore o catálogo e clique no coração para adicionar animes aos seus favoritos.
+      </p>
+      <a href="/catalogo" class="btn btn-primary">Explorar Catálogo</a>
+    </div>
+
+    <div id="list-content" class="anime-grid is-hidden">
+      <!-- Anime cards will be inserted here by JavaScript -->
+    </div>
+  </div>
+</div>
+
+    </div>
+
+    <!-- Global modal container -->
+    <div id="modal-container"></div>
+
+    <script type="module" src="/static/js/api/client.js"></script>
+    <script type="module" src="/static/js/api/auth.js"></script>
+    <script type="module" src="/static/js/api/animes.js"></script>
+    <script type="module" src="/static/js/api/episodes.js"></script>
+    <script type="module" src="/static/js/api/users.js"></script>
+    <script type="module" src="/static/js/utils/sanitize.js"></script>
+    <script type="module" src="/static/js/utils/format.js"></script>
+    <script type="module" src="/static/js/utils/dom.js"></script>
+    <script type="module" src="/static/js/utils/cookie.js"></script>
+    <script type="module" src="/static/js/state/authStore.js"></script>
+    <script type="module" src="/static/js/state/initAuth.js"></script>
+    <script type="module" src="/static/js/state/playerStore.js"></script>
+    <script type="module" src="/static/js/components/anime-card.js"></script>
+    <script type="module" src="/static/js/components/modal.js"></script>
+    <script type="module" src="/static/js/components/comment-section.js"></script>
+
+    
+<script type="module" src="/static/js/pages/minha_lista.page.js"></script>
+
+</body>
+</html>

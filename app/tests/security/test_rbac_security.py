@@ -40,7 +40,7 @@ async def test_premium_user_can_watch_premium_episode(premium_user_client: Async
     if response.status_code == 200:
         data = response.json()
         assert data["success"] is True
-        assert "signed_url" in data.get("data", {})
+        assert "stream_url" in data.get("data", data)
 
 
 @pytest.mark.asyncio
@@ -92,7 +92,7 @@ async def test_moderator_can_approve_comment(moderator_client: AsyncClient):
     # Need a comment ID to test
     response = await moderator_client.patch(
         "/api/v1/comments/12345678-1234-1234-1234-123456789012/moderate",
-        json={"acao": "approvar"}  # Assuming this is the format
+        json={"aprovado": True}  # Assuming this is the format
     )
 
     # Could be 200 if comment exists, 404 if not, 403 if not moderator
@@ -108,7 +108,7 @@ async def test_free_user_cannot_approve_comment(free_user_client: AsyncClient):
     """Test that free user cannot approve comment."""
     response = await free_user_client.patch(
         "/api/v1/comments/12345678-1234-1234-1234-123456789012/moderate",
-        json={"acao": "approvar"}
+        json={"aprovado": True}
     )
 
     # Should be 403 Forbidden

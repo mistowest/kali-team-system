@@ -1,104 +1,61 @@
 """
 Comment repository for comment-specific database operations.
 """
-from typing import Optional, List
+from typing import List
 from uuid import UUID
 
-from sqlalchemy import select, and_
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.repo.base_repo import BaseRepository
 from app.models.comment_model import Comment
+from app.repo.base_repo import BaseRepository
 
 
 class CommentRepository(BaseRepository[Comment]):
-    """
-    Repository for Comment model with comment-specific queries.
-    """
+    """Repository for Comment model."""
 
     def __init__(self, session: AsyncSession):
-        """Initialize comment repository."""
         super().__init__(Comment, session)
 
-    async def get_by_episode(
-        self,
-        episodio_id: UUID,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[Comment]:
-        """
-        Get comments for a specific episode.
+    async def get_for_update(self, comment_id: UUID) -> Comment | None:
+        result = await self.session.execute(select(Comment).where(Comment.id == comment_id).with_for_update())
+        return result.scalar_one_or_none()
 
-        Args:
-            episodio_id: Episode ID
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[Comment]: List of comments for the episode
-        """
+    async def get_by_episode(self, episodio_id: UUID, skip: int = 0, limit: int = 100) -> List[Comment]:
         result = await self.session.execute(
             select(Comment)
-            .where(Comment.episodio_id == episodio_id)
+            .where(Comment.episodio_id == episodio_id, Comment.deleted_at.is_(None))
+            .order_by(Comment.created_at.desc(), Comment.id)
             .offset(skip)
             .limit(limit)
-            .order_by(Comment.created_at.desc())
         )
         return result.scalars().all()
 
-    async def get_by_user(
-        self,
-        usuario_id: UUID,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[Comment]:
-        """
-        Get comments made by a specific user.
-
-        Args:
-            usuario_id: User ID
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[Comment]: List of comments made by the user
-        """
+    async def get_approved_comments(self, episodio_id: UUID, skip: int = 0, limit: int = 100) -> List[Comment]:
         result = await self.session.execute(
             select(Comment)
-            .where(Comment.usuario_id == usuario_id)
+            .where(Comment.episodio_id == episodio_id, Comment.moderation_status == "approved", Comment.deleted_at.is_(None))
+            .order_by(Comment.created_at.desc(), Comment.id)
             .offset(skip)
             .limit(limit)
-            .order_by(Comment.created_at.desc())
         )
         return result.scalars().all()
 
-    async def get_approved_comments(
-        self,
-        episodio_id: UUID,
-        skip: int = 0,
-        limit: int = 100
-    ) -> List[Comment]:
-        """
-        Get approved comments for an episode.
-
-        Args:
-            episodio_id: Episode ID
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List[Comment]: List of approved comments for the episode
-        """
+    async def get_by_user(self, usuario_id: UUID, skip: int = 0, limit: int = 100) -> List[Comment]:
         result = await self.session.execute(
             select(Comment)
-            .where(
-                and_(
-                    Comment.episodio_id == episodio_id,
-                    Comment.aprovado_em.is_not(None)
-                )
-            )
+            .where(Comment.usuario_id == usuario_id, Comment.deleted_at.is_(None))
+            .order_by(Comment.created_at.desc(), Comment.id)
             .offset(skip)
             .limit(limit)
-            .order_by(Comment.created_at.desc())
         )
         return result.scalars().all()
+
+    async def soft_delete(self, comment_id: UUID, values: dict) -> bool:
+        result = await self.session.execute(
+            update(Comment)
+            .where(Comment.id == comment_id, Comment.deleted_at.is_(None))
+            .values(**values)
+        )
+        await self.session.flush()
+        return bool(result.rowcount and result.rowcount > 0)

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-base" content="">
+    <title>CalangoTube - Cadastro</title>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    
+</head>
+<body>
+    <div id="app">
+        
+<div class="container">
+  <div class="auth-container">
+    <div class="auth-box">
+      <div class="auth-header">
+        <h1 class="auth-title">Cadastrar</h1>
+        <p class="auth-subtitle">Crie sua conta gratuitamente</p>
+      </div>
+
+      <form id="register-form" class="auth-form">
+        <div class="form-group">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" id="email" class="form-input" placeholder="Digite seu email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Senha</label>
+          <input type="password" id="password" class="form-input" placeholder="Crie uma senha" required>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm-password" class="form-label">Confirmar Senha</label>
+          <input type="password" id="confirm-password" class="form-input" placeholder="Confirme sua senha" required>
+        </div>
+
+        <div class="form-group hp-field" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+          <label for="website_url">Website</label>
+          <input type="text" id="website_url" name="website_url" tabindex="-1" autocomplete="off">
+        </div>
+
+        <button type="submit" id="submit-button" class="btn btn-primary btn-block">
+          Criar Conta
+        </button>
+
+        <div id="error-message" class="alert alert-error"></div>
+        <div id="success-message" class="alert alert-success"></div>
+      </form>
+
+      <div class="auth-footer">
+        <p>Ja tem uma conta? <a href="/login" class="auth-link">Entrar</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </div>
+
+    <!-- Global modal container -->
+    <div id="modal-container"></div>
+
+    <script type="module" src="/static/js/api/client.js"></script>
+    <script type="module" src="/static/js/api/auth.js"></script>
+    <script type="module" src="/static/js/api/animes.js"></script>
+    <script type="module" src="/static/js/api/episodes.js"></script>
+    <script type="module" src="/static/js/api/users.js"></script>
+    <script type="module" src="/static/js/utils/sanitize.js"></script>
+    <script type="module" src="/static/js/utils/format.js"></script>
+    <script type="module" src="/static/js/utils/dom.js"></script>
+    <script type="module" src="/static/js/utils/cookie.js"></script>
+    <script type="module" src="/static/js/state/authStore.js"></script>
+    <script type="module" src="/static/js/state/initAuth.js"></script>
+    <script type="module" src="/static/js/state/playerStore.js"></script>
+    <script type="module" src="/static/js/components/anime-card.js"></script>
+    <script type="module" src="/static/js/components/modal.js"></script>
+    <script type="module" src="/static/js/components/comment-section.js"></script>
+
+    
+<script type="module" src="/static/js/pages/cadastro.page.js"></script>
+
+</body>
+</html>

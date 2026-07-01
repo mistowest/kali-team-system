@@ -1,0 +1,1 @@
+{"app":"calangotube-web","type":"honeypot_client_tamper_signal","event_type":"honeypot_client_tamper_signal","client_addr":"198.51.100.44","src_ip":"198.51.100.44","severity":"high","score":100,"details":{"reason":"devtools_key_F12"}}

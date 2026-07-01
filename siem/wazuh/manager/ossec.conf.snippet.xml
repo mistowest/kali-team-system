@@ -1,0 +1,21 @@
+<!-- Merge this into /var/ossec/etc/ossec.conf on the Wazuh manager. -->
+<ossec_config>
+  <localfile>
+    <log_format>json</log_format>
+    <location>/var/ossec/calangotube-logs/security-events.jsonl</location>
+  </localfile>
+
+  <command>
+    <name>smart-docker-block</name>
+    <executable>smart-docker-block.py</executable>
+    <expect>srcip</expect>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <active-response>
+    <command>smart-docker-block</command>
+    <location>local</location>
+    <rules_id>100012,100013,100014,100015,100017,100018,100019,100020,100022,100023</rules_id>
+    <timeout>86400</timeout>
+  </active-response>
+</ossec_config>

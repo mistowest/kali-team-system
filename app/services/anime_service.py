@@ -37,7 +37,7 @@ class AnimeService:
         self.anime_repo = anime_repo
         self.audit_repo = audit_repo
 
-    async def create_anime(self, anime_data: dict) -> Anime:
+    async def create_anime(self, anime_data: dict, actor_id: UUID | None = None, client_addr: str | None = None) -> Anime:
         """
         Create a new anime.
 
@@ -48,19 +48,18 @@ class AnimeService:
             Anime: Created anime object
         """
         anime = await self.anime_repo.create(anime_data)
-
-        # Log anime creation
-        # In real implementation, we would get user_id from context
-        # await self.audit_repo.log_security_event(
-        #     event_type="anime_created",
-        #     severity="low",
-        #     executing_user=user_id,
-        #     details={"anime_id": str(anime.id), "titulo": anime.titulo}
-        # )
-
+        await self.audit_repo.log_security_event(
+            event_type="anime_created",
+            severity="low",
+            table_name="animes",
+            operation="INSERT",
+            executing_user=actor_id,
+            client_addr=client_addr or "unknown",
+            details={"anime_id": str(anime.id), "titulo": anime.titulo},
+        )
         return anime
 
-    async def get_anime(self, anime_id: UUID) -> Optional[Anime]:
+    async def get_anime(self, anime_id: UUID, public_only: bool = True) -> Optional[Anime]:
         """
         Get anime by ID.
 
@@ -70,7 +69,10 @@ class AnimeService:
         Returns:
             Anime | None: Found anime or None
         """
-        return await self.anime_repo.get(anime_id)
+        anime = await self.anime_repo.get(anime_id)
+        if public_only and anime and anime.status_disponibilidade != "available":
+            return None
+        return anime
 
     async def get_anime_by_title(self, titulo: str) -> Optional[Anime]:
         """
@@ -101,14 +103,15 @@ class AnimeService:
         Returns:
             List[Anime]: List of anime
         """
-        if status:
-            return await self.anime_repo.get_by_status(status)
-        return await self.anime_repo.get_multi(skip=skip, limit=limit)
+        public_status = status or "available"
+        return await self.anime_repo.get_by_status(public_status, skip=skip, limit=limit)
 
     async def update_anime(
         self,
         anime_id: UUID,
-        anime_data: dict
+        anime_data: dict,
+        actor_id: UUID | None = None,
+        client_addr: str | None = None,
     ) -> Optional[Anime]:
         """
         Update an existing anime.
@@ -121,19 +124,19 @@ class AnimeService:
             Anime | None: Updated anime or None if not found
         """
         anime = await self.anime_repo.update(anime_id, anime_data)
-
-        # Log anime update
-        # if anime:
-        #     await self.audit_repo.log_security_event(
-        #         event_type="anime_updated",
-        #         severity="low",
-        #         executing_user=user_id,
-        #         details={"anime_id": str(anime.id), "changes": anime_data}
-        #     )
-
+        if anime:
+            await self.audit_repo.log_security_event(
+                event_type="anime_updated",
+                severity="low",
+                table_name="animes",
+                operation="UPDATE",
+                executing_user=actor_id,
+                client_addr=client_addr or "unknown",
+                details={"anime_id": str(anime.id), "changed_fields": sorted(anime_data.keys())},
+            )
         return anime
 
-    async def delete_anime(self, anime_id: UUID) -> bool:
+    async def delete_anime(self, anime_id: UUID, actor_id: UUID | None = None, client_addr: str | None = None) -> bool:
         """
         Delete an anime.
 
@@ -144,16 +147,16 @@ class AnimeService:
             bool: True if deleted, False if not found
         """
         result = await self.anime_repo.delete(anime_id)
-
-        # Log anime deletion
-        # if result:
-        #     await self.audit_repo.log_security_event(
-        #         event_type="anime_deleted",
-        #         severity="medium",
-        #         executing_user=user_id,
-        #         details={"anime_id": str(anime_id)}
-        #     )
-
+        if result:
+            await self.audit_repo.log_security_event(
+                event_type="anime_deleted",
+                severity="medium",
+                table_name="animes",
+                operation="DELETE",
+                executing_user=actor_id,
+                client_addr=client_addr or "unknown",
+                details={"anime_id": str(anime_id)},
+            )
         return result
 
 
@@ -163,11 +166,28 @@ class AnimeService:
         skip: int = 0,
         limit: int = 100
     ) -> List[Episode]:
-        """Get episodes for a specific anime using the same database session."""
+        """Get episodes for an available anime using the same database session."""
         if isinstance(anime_id, str):
             anime_id = UUID(anime_id)
+        anime = await self.get_anime(anime_id, public_only=True)
+        if not anime:
+            return []
         episode_repo = EpisodeRepository(self.anime_repo.session)
         return await episode_repo.get_by_anime(anime_id, skip=skip, limit=limit)
+
+    async def get_animes_admin(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        status: Optional[str] = None
+    ) -> List[Anime]:
+        """Get anime for privileged administration, including non-public statuses."""
+        if status:
+            return await self.anime_repo.get_by_status(status, skip=skip, limit=limit)
+        return await self.anime_repo.get_multi(skip=skip, limit=limit)
+
+    async def get_anime_admin(self, anime_id: UUID) -> Optional[Anime]:
+        return await self.anime_repo.get(anime_id)
 
     async def search_anime_by_tag(self, tag: str) -> List[Anime]:
         """

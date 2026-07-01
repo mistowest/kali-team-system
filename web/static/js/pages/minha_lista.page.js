@@ -1,154 +1,76 @@
 // Minha Lista page - User's anime list
 
-import { getAnimes } from '../api/animes.js';
-import { getUser, isUserAuthenticated } from '../state/authStore.js';
+import { isUserAuthenticated } from '../state/authStore.js';
+import { clearElement, createElement } from '../utils/dom.js';
 
-// DOM elements
 const listEmpty = document.getElementById('list-empty');
 const listContent = document.getElementById('list-content');
 
-/**
- * Initialize the my list page
- */
 async function initMyListPage() {
-  // Check if user is authenticated
   if (!isUserAuthenticated()) {
     window.location.href = '/login';
     return;
   }
 
   showLoading();
-
   try {
-    // In a real implementation, we would fetch the user's list from the API
-    // For now, we'll just show some placeholder data or an empty state
-
-    // Simulate loading user's list (placeholder)
-    const userAnimes = await getUserListPlaceholder();
-
-    if (userAnimes.length === 0) {
-      showEmptyState();
-    } else {
-      showListContent(userAnimes);
-    }
+    showEmptyState();
   } catch (error) {
     console.error('Error loading my list:', error);
     showErrorState();
-  } finally {
-    hideLoading();
   }
 }
 
-/**
- * Show loading state
- */
 function showLoading() {
-  if (listEmpty) listEmpty.style.display = 'flex';
-  if (listContent) listContent.style.display = 'none';
+  if (listEmpty) listEmpty.classList.remove('is-hidden');
+  if (listContent) listContent.classList.add('is-hidden');
 }
 
-/**
- * Hide loading state
- */
-function hideLoading() {
-  // Handled in show functions
-}
-
-/**
- * Show empty state
- */
 function showEmptyState() {
-  if (listEmpty) listEmpty.style.display = 'flex';
-  if (listContent) listContent.style.display = 'none';
+  if (listEmpty) listEmpty.classList.remove('is-hidden');
+  if (listContent) listContent.classList.add('is-hidden');
 }
 
-/**
- * Hide empty state
- */
 function hideEmptyState() {
-  if (listEmpty) listEmpty.style.display = 'none';
+  if (listEmpty) listEmpty.classList.add('is-hidden');
 }
 
-/**
- * Show list content
- * @param {Array} animes - Array of anime objects
- */
+function createAnimeCard(anime) {
+  const card = document.createElement('anime-card');
+  card.setAttribute('titulo', String(anime.titulo || ''));
+  card.setAttribute('capa-url', String(anime.capa_url || '/media/default-cover.png'));
+  card.setAttribute('anime-id', String(anime.id || ''));
+  if (anime.premium_only) card.setAttribute('premium', '');
+  card.addEventListener('anime-select', (e) => {
+    const animeId = e.detail?.animeId;
+    if (animeId) window.location.href = `/anime/${encodeURIComponent(animeId)}`;
+  });
+  return card;
+}
+
 function showListContent(animes) {
   hideEmptyState();
-
-  if (listContent) {
-    listContent.innerHTML = animes.map(anime => `
-      <anime-card
-        titulo="${escapeHtml(anime.titulo)}"
-        capa-url="${escapeHtml(anime.capa_url || '/media/default-cover.png')}"
-        ${anime.premium_only ? 'premium' : ''}
-        anime-id="${anime.id}"
-      ></anime-card>
-    `).join('');
-
-    // Add click listeners to anime cards
-    const cards = listContent.querySelectorAll('anime-card');
-    cards.forEach(card => {
-      card.addEventListener('anime-select', (e) => {
-        const animeId = e.detail.animeId;
-        window.location.href = `/anime?id=${animeId}`;
-      });
-    });
+  if (!listContent) return;
+  clearElement(listContent);
+  for (const anime of animes) {
+    listContent.appendChild(createAnimeCard(anime));
   }
-
-  if (listContent) listContent.style.display = 'grid';
+  listContent.classList.remove('is-hidden');
 }
 
-/**
- * Show error state
- */
 function showErrorState() {
-  hideLoading();
   if (listEmpty) {
-    listEmpty.innerHTML = `
-      <div class="empty-state-icon">⚠️</div>
-      <h3 class="empty-state-title">Erro ao carregar sua lista</h3>
-      <p class="empty-state-description">
-        Não foi possível carregar sua lista. Por favor, tente novamente mais tarde.
-      </p>
-      <button class="btn btn-outline" id="retry-button">Tentar Novamente</button>
-    `;
-
-    const retryButton = listEmpty.querySelector('#retry-button');
-    if (retryButton) {
-      retryButton.addEventListener('click', initMyListPage);
-    }
-
-    listEmpty.style.display = 'flex';
+    clearElement(listEmpty);
+    listEmpty.appendChild(createElement('div', { className: 'empty-state-icon', text: '⚠️' }));
+    listEmpty.appendChild(createElement('h3', { className: 'empty-state-title', text: 'Erro ao carregar sua lista' }));
+    listEmpty.appendChild(createElement('p', { className: 'empty-state-description', text: 'Não foi possível carregar sua lista. Por favor, tente novamente mais tarde.' }));
+    const retryButton = createElement('button', { className: 'btn btn-outline', id: 'retry-button', text: 'Tentar Novamente' });
+    retryButton.addEventListener('click', initMyListPage);
+    listEmpty.appendChild(retryButton);
+    listEmpty.classList.remove('is-hidden');
   }
-
-  if (listContent) listContent.style.display = 'none';
+  if (listContent) listContent.classList.add('is-hidden');
 }
 
-/**
- * Get placeholder data for user's anime list
- * In a real implementation, this would come from the API
- * @returns {Promise<Array>} Promise resolving to array of anime objects
- */
-async function getUserListPlaceholder() {
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 500));
 
-  // Return empty array for now - in a real app this would fetch from API
-  return [];
-}
-
-/**
- * Escape HTML to prevent XSS
- * @param {string} str - String to escape
- * @returns {string} Escaped string
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-// Initialize when DOM is loaded
-document.addEventListener
+document.addEventListener('DOMContentLoaded', initMyListPage);

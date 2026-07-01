@@ -1,97 +1,82 @@
 """
-Custom validators for input validation.
+Reusable input validators and safe text helpers.
 """
+from __future__ import annotations
+
 import re
 import uuid
-from typing import Any
-from pydantic import validator
+from urllib.parse import urlparse
+
+from app.config.config import get_settings
+
+VALID_PLANS = {"free", "premium"}
+VALID_ANIME_STATUSES = {"available", "coming_soon", "unavailable"}
+VALID_ROLES = {"super_admin", "content_manager", "moderator", "premium_user", "free_user"}
 
 
 def validate_email_format(email: str) -> str:
-    """
-    Validate email format.
-
-    Args:
-        email: Email address to validate
-
-    Returns:
-        str: Validated email address
-
-    Raises:
-        ValueError: If email format is invalid
-    """
-    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
     if not re.match(pattern, email):
         raise ValueError("Invalid email format")
-    return email
+    return email.strip().lower()
 
 
 def validate_password_strength(password: str) -> str:
-    """
-    Validate password strength.
-
-    Args:
-        password: Password to validate
-
-    Returns:
-        str: Validated password
-
-    Raises:
-        ValueError: If password doesn't meet strength requirements
-    """
-    if len(password) < 8:
-        raise ValueError("Password must be at least 8 characters long")
-    if len(password) > 100:
-        raise ValueError("Password must not exceed 100 characters")
-    # Optional: Add more complexity requirements
-    # if not re.search(r"[A-Z]", password):
-    #     raise ValueError("Password must contain at least one uppercase letter")
-    # if not re.search(r"[a-z]", password):
-    #     raise ValueError("Password must contain at least one lowercase letter")
-    # if not re.search(r"\d", password):
-    #     raise ValueError("Password must contain at least one digit")
-    # if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
-    #     raise ValueError("Password must contain at least one special character")
+    if len(password) < 12:
+        raise ValueError("Password must be at least 12 characters long")
+    if len(password.encode("utf-8")) > 72:
+        raise ValueError("Password must not exceed 72 UTF-8 bytes")
+    checks = [
+        re.search(r"[A-Z]", password),
+        re.search(r"[a-z]", password),
+        re.search(r"\d", password),
+        re.search(r"[^A-Za-z0-9]", password),
+    ]
+    if sum(bool(check) for check in checks) < 3:
+        raise ValueError("Password must include at least three character classes")
     return password
 
 
-def sanitize_html(text: str) -> str:
-    """
-    Basic HTML sanitization to prevent XSS.
-
-    Args:
-        text: Text to sanitize
-
-    Returns:
-        str: Sanitized text
-    """
-    # Replace HTML special characters with entities
-    html_escape_table = {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#x27;",
-    }
-    return "".join(html_escape_table.get(c, c) for c in text)
+def validate_plan(plan: str) -> str:
+    if plan not in VALID_PLANS:
+        raise ValueError("Invalid subscription plan")
+    return plan
 
 
-def validate_uuid(uuid_string: str) -> str:
-    """
-    Validate UUID format.
+def validate_anime_status(status: str) -> str:
+    if status not in VALID_ANIME_STATUSES:
+        raise ValueError("Invalid anime status")
+    return status
 
-    Args:
-        uuid_string: UUID string to validate
 
-    Returns:
-        str: Validated UUID string
-
-    Raises:
-        ValueError: If UUID format is invalid
-    """
+def validate_uuid(uuid_string: str | uuid.UUID) -> uuid.UUID:
     try:
-        # This will raise ValueError if invalid
-        str(uuid.UUID(uuid_string))
-        return uuid_string
-    except ValueError:
-        raise ValueError("Invalid UUID format")
+        return uuid_string if isinstance(uuid_string, uuid.UUID) else uuid.UUID(str(uuid_string))
+    except (ValueError, TypeError) as exc:
+        raise ValueError("Invalid UUID format") from exc
+
+
+def validate_media_reference(value: str) -> str:
+    """Validate a local storage key used as a protected media reference."""
+    if not value or len(value) > 500:
+        raise ValueError("Invalid media reference")
+    if "\x00" in value or ".." in value or value.startswith(("/", "\\")):
+        raise ValueError("Invalid media reference")
+
+    parsed = urlparse(value)
+    if not parsed.scheme:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/=-]{0,499}", value):
+            raise ValueError("Invalid media storage key")
+        return value
+
+    raise ValueError("External media URLs are not supported by this deployment")
+
+
+def normalize_plain_text(text: str) -> str:
+    """Normalize untrusted user text. Output encoding is handled at render time."""
+    return (text or "").strip()
+
+
+def sanitize_html(text: str) -> str:
+    """Compatibility alias. Do not persist HTML-escaped values."""
+    return normalize_plain_text(text)

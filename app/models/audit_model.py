@@ -16,7 +16,7 @@ class SecurityEventLog(Base):
     Audit log for security events.
 
     Records events like login attempts, privilege escalation attempts,
-    and honeypot triggers.
+    and suspicious access attempts.
 
     Attributes:
         event_type: Type of security event
@@ -77,7 +77,7 @@ class SecurityEventLog(Base):
         comment="SQL query that triggered the event"
     )
 
-    client_addr: Mapped[Optional[String]] = mapped_column(
+    client_addr: Mapped[Optional[str]] = mapped_column(
         String(45),  # IPv6 address length
         nullable=True,
         comment="Client IP address"
@@ -87,6 +87,19 @@ class SecurityEventLog(Base):
         JSONB,
         nullable=True,
         comment="Additional event details in JSON format"
+    )
+
+    previous_hash: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        nullable=True,
+        comment="Previous event hash for tamper-evident audit chain"
+    )
+
+    event_hash: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        nullable=True,
+        unique=True,
+        comment="HMAC hash over security event fields and previous hash"
     )
 
     # Relationship
@@ -116,13 +129,13 @@ class UserChangesLog(Base):
         nullable=False
     )
 
-    table_name: Mapped[String] = mapped_column(
+    table_name: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
         comment="Table being audited (typically 'usuarios')"
     )
 
-    operation: Mapped[String] = mapped_column(
+    operation: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
         comment="Operation: INSERT, UPDATE, DELETE"
@@ -146,6 +159,9 @@ class UserChangesLog(Base):
         nullable=True,
         comment="State of row after change"
     )
+
+    previous_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    event_hash: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, unique=True)
 
     # Relationship
     user: Mapped[Optional["User"]] = relationship("User", lazy="selectin")

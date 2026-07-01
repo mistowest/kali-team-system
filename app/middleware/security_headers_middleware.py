@@ -1,55 +1,48 @@
 """
-Security headers middleware to add protective HTTP headers.
+Security headers middleware.
 """
 from typing import Callable
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.config.config import get_settings
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    """
-    Middleware to add security headers to all HTTP responses.
-    """
+    """Add protective HTTP headers to all responses."""
 
-    async def dispatch(
-        self, request: Request, call_next: Callable
-    ) -> Response:
-        """
-        Process incoming request and add security headers.
-
-        Args:
-            request: Incoming HTTP request
-            call_next: Next middleware/handler in chain
-
-        Returns:
-            Response: HTTP response with security headers
-        """
+    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        settings = get_settings()
         response = await call_next(request)
 
-        # Add security headers
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer-when-downgrade"
-        response.headers["X-XSS-Protection"] = "1; mode=block"
-
-        # Content Security Policy.
-        # The application serves rendered HTML plus local CSS/JS assets.
-        # A `default-src 'none'` policy blocks the frontend styles/scripts even
-        # when /static files return 200 OK, so we allow same-origin assets.
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data: blob:; "
-            "font-src 'self' data:; "
-            "connect-src 'self' http://localhost:8000 http://localhost:4321; "
-            "object-src 'none'; "
-            "base-uri 'self'; "
-            "frame-ancestors 'none';"
-        )
-
-        # HSTS would be added by reverse proxy in production
-        # response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        connect_src = "'self'"
+        if "Content-Security-Policy" not in response.headers:
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                "script-src 'self'; "
+                "style-src 'self'; "
+                "img-src 'self' data: blob:; "
+                "media-src 'self' blob:; "
+                "font-src 'self' data:; "
+                f"connect-src {connect_src}; "
+                "object-src 'none'; "
+                "base-uri 'self'; "
+                "frame-ancestors 'none'; "
+                "form-action 'self'; "
+                + ("upgrade-insecure-requests;" if settings.is_production_like else "")
+            )
+        proto = request.headers.get("x-forwarded-proto", "") if settings.TRUST_PROXY_HEADERS else ""
+        if settings.FORCE_HSTS or request.url.scheme == "https" or proto == "https":
+            hsts = "max-age=31536000; includeSubDomains"
+            if settings.HSTS_PRELOAD:
+                hsts += "; preload"
+            response.headers["Strict-Transport-Security"] = hsts
         return response

@@ -29,7 +29,7 @@ let userCanWatchPremium = false;
 async function initAnimeDetailPage() {
   // Get anime ID from URL
   const urlParams = new URLSearchParams(window.location.search);
-  const animeId = urlParams.get('id');
+  const animeId = urlParams.get('id') || window.location.pathname.split('/').filter(Boolean)[1];
 
   if (!animeId) {
     showError('ID do anime não fornecido');
@@ -50,7 +50,7 @@ async function initAnimeDetailPage() {
 
     // Check if user can watch premium content
     const user = getUser();
-    userCanWatchPremium = user && user.tipo_plano === 'premium';
+    userCanWatchPremium = user && user.effective_plan === 'premium';
 
     // Fetch episodes
     const episodesResponse = await getAnimeEpisodes(animeId);
@@ -86,44 +86,58 @@ async function initAnimeDetailPage() {
 function renderAnimeInfo() {
   if (!currentAnime) return;
 
-  // Title
-  if (animeTitle) animeTitle.textContent = currentAnime.titulo;
+  if (animeTitle) animeTitle.textContent = currentAnime.titulo || '';
 
-  // Poster
   if (animePoster) {
-    animePoster.src = currentAnime.capa_url || '/media/default-cover.png';
-    animePoster.alt = currentAnime.titulo;
+    animePoster.src = '/media/default-cover.png';
+    animePoster.alt = currentAnime.titulo || '';
   }
 
-  // Synopsis
   if (animeSynopsis) {
     animeSynopsis.textContent = currentAnime.sinopse || 'Sinopse não disponível';
   }
 
-  // Tags
-  if (animeTags && currentAnime.tags) {
-    animeTags.innerHTML = currentAnime.tags.map(tag => `
-      <span class="tag">${escapeHtml(tag)}</span>
-    `).join('');
+  if (animeTags) {
+    animeTags.replaceChildren();
+    (currentAnime.tags || []).forEach(tag => {
+      const span = document.createElement('span');
+      span.className = 'tag';
+      span.textContent = tag;
+      animeTags.appendChild(span);
+    });
   }
 
-  // Stats
   if (animeStats) {
-    const statsHtml = `
-      <div class="stat">
-        <span class="stat-label">Status:</span>
-        <span class="stat-value">${getStatusText(currentAnime.status_disponibilidade)}</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Tags:</span>
-        <span class="stat-value">${currentAnime.tags ? currentAnime.tags.length : 0}</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Episódios:</span>
-        <span class="stat-value">${currentEpisodes.length}</span>
-      </div>
-    `;
-    animeStats.innerHTML = statsHtml;
+    animeStats.replaceChildren();
+    addStat(animeStats, 'Status:', getStatusText(currentAnime.status_disponibilidade));
+    addStat(animeStats, 'Tags:', String((currentAnime.tags || []).length));
+    addStat(animeStats, 'Episódios:', String(currentEpisodes.length));
+  }
+}
+
+function addStat(container, label, value) {
+  const stat = document.createElement('div');
+  stat.className = 'stat';
+
+  const labelEl = document.createElement('span');
+  labelEl.className = 'stat-label';
+  labelEl.textContent = label;
+
+  const valueEl = document.createElement('span');
+  valueEl.className = 'stat-value';
+  valueEl.textContent = value;
+
+  stat.append(labelEl, valueEl);
+  container.appendChild(stat);
+}
+
+function sanitizeUrl(value) {
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.origin !== window.location.origin) return '/media/default-cover.png';
+    return url.href;
+  } catch (error) {
+    return '/media/default-cover.png';
   }
 }
 
@@ -146,70 +160,82 @@ function getStatusText(status) {
  */
 function renderEpisodes() {
   if (!episodesContainer) return;
+  episodesContainer.replaceChildren();
 
   if (currentEpisodes.length === 0) {
-    episodesContainer.innerHTML = '<p class="text-center">Nenhum episódio disponível</p>';
+    const empty = document.createElement('p');
+    empty.className = 'text-center';
+    empty.textContent = 'Nenhum episódio disponível';
+    episodesContainer.appendChild(empty);
     return;
   }
 
-  // Group episodes by season (simplified - assuming numero is episode number)
-  // In a real implementation, we would have season/episode structure
-  episodesContainer.innerHTML = `
-    <div class="episodes-header">
-      <h2>Episódios (${currentEpisodes.length})</h2>
-      ${userCanWatchPremium ? '' : '<span class="premium-notice">* Alguns episódios podem requerer assinatura premium</span>'}
-    </div>
-    <div class="episodes-list">
-      ${currentEpisodes.map((episode, index) => `
-        <div class="episode-item" data-episode-id="${episode.id}" data-episode-num="${episode.numero}">
-          <div class="episode-number">${episode.numero}</div>
-          <div class="episode-info">
-            <h3>Episódio ${episode.numero}</h3>
-            <p>${episode.sinopse || 'Sinopse não disponível'}</p>
-          </div>
-          <div class="episode-actions">
-            ${episode.premium_only && !userCanWatchPremium ?
-              '<span class="premium-lock">🔒 Premium</span>' :
-              `<button class="watch-btn" data-episode-id="${episode.id}">Assistir</button>`}
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
+  const header = document.createElement('div');
+  header.className = 'episodes-header';
 
-  // Add event listeners to watch buttons
-  const watchButtons = episodesContainer.querySelectorAll('.watch-btn');
-  watchButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-      const episodeId = e.target.getAttribute('data-episode-id');
-      watchEpisode(episodeId);
-    });
-  });
+  const title = document.createElement('h2');
+  title.textContent = `Episódios (${currentEpisodes.length})`;
+  header.appendChild(title);
 
-  // Also make entire episode item clickable for premium users or free episodes
-  const episodeItems = episodesContainer.querySelectorAll('.episode-item');
-  episodeItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-      // Don't trigger if clicking the watch button directly
-      if (e.target.classList.contains('watch-btn')) return;
+  if (!userCanWatchPremium) {
+    const notice = document.createElement('span');
+    notice.className = 'premium-notice';
+    notice.textContent = '* Alguns episódios podem requerer assinatura premium';
+    header.appendChild(notice);
+  }
 
-      const episodeId = item.getAttribute('data-episode-id');
-      const episodeNumber = item.getAttribute('data-episode-num');
+  const list = document.createElement('div');
+  list.className = 'episodes-list';
 
-      // Find the episode data
-      const episode = currentEpisodes.find(ep => ep.id === episodeId);
+  currentEpisodes.forEach((episode) => {
+    const item = document.createElement('div');
+    item.className = 'episode-item';
+    item.dataset.episodeId = episode.id;
+    item.dataset.episodeNum = String(episode.numero);
 
-      if (episode) {
-        // Check if user can watch this episode
-        if (episode.premium_only && !userCanWatchPremium) {
-          showError('Este episodio requer assinatura premium');
-          return;
-        }
+    const number = document.createElement('div');
+    number.className = 'episode-number';
+    number.textContent = String(episode.numero);
 
-        watchEpisode(episodeId);
+    const info = document.createElement('div');
+    info.className = 'episode-info';
+    const h3 = document.createElement('h3');
+    h3.textContent = `Episódio ${episode.numero}`;
+    const p = document.createElement('p');
+    p.textContent = episode.premium_only ? 'Episódio premium' : 'Episódio disponível';
+    info.append(h3, p);
+
+    const actions = document.createElement('div');
+    actions.className = 'episode-actions';
+    if (episode.premium_only && !userCanWatchPremium) {
+      const lock = document.createElement('span');
+      lock.className = 'premium-lock';
+      lock.textContent = '🔒 Premium';
+      actions.appendChild(lock);
+    } else {
+      const button = document.createElement('button');
+      button.className = 'watch-btn';
+      button.dataset.episodeId = episode.id;
+      button.textContent = 'Assistir';
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        watchEpisode(episode.id);
+      });
+      actions.appendChild(button);
+    }
+
+    item.append(number, info, actions);
+    item.addEventListener('click', () => {
+      if (episode.premium_only && !userCanWatchPremium) {
+        showError('Este episódio requer assinatura premium');
+        return;
       }
+      watchEpisode(episode.id);
     });
+    list.appendChild(item);
   });
+
+  episodesContainer.append(header, list);
 }
 
 /**
@@ -218,23 +244,14 @@ function renderEpisodes() {
  */
 async function watchEpisode(episodeId) {
   try {
-    // Get watch URL (signed URL)
     const response = await getWatchUrl(episodeId);
 
-    if (response.success && response.data && response.data.signed_url) {
-      // Set current episode in player store
+    if (response.success && response.data && response.data.stream_url) {
       const episodeData = currentEpisodes.find(ep => ep.id === episodeId);
       setEpisode(episodeData);
-
-      // In a real implementation, we would navigate to the player page
-      // or open a modal player
-      // For now, we'll just show an alert with the URL (for demo purposes)
-      alert(`URL de acesso: ${response.data.signed_url}\n\nEm uma implementação real, isso abriria o player de vídeo.`);
-
-      // Alternatively, we could redirect to a player page:
-      // window.location.href = `/player?episode=${episodeId}`;
+      window.location.href = `/player?episode=${encodeURIComponent(episodeId)}`;
     } else {
-      throw new Error('Não foi possível obter URL de acesso');
+      throw new Error('Não foi possível obter acesso ao episódio');
     }
   } catch (error) {
     console.error('Error watching episode:', error);
@@ -259,33 +276,31 @@ function playFirstAvailableEpisode() {
 }
 
 /**
- * Add anime to my list (placeholder)
+ * Add anime to my list. Disabled until the server-side list API exists.
  */
 function addToMyList() {
-  showError('Funcionalidade "Minha Lista" ainda não implementada');
-  // In a real implementation, this would call the API to add to user's list
+  showError('Funcionalidade "Minha Lista" indisponível nesta versão');
 }
 
 /**
- * Toggle favorite (placeholder)
+ * Toggle favorite. Disabled until the server-side favorite API exists.
  */
 function toggleFavorite() {
-  showError('Funcionalidade "Favoritos" ainda não implementada');
-  // In a real implementation, this would call the API to toggle favorite status
+  showError('Funcionalidade "Favoritos" indisponível nesta versão');
 }
 
 /**
  * Show loading indicator
  */
 function showLoading() {
-  if (loadingIndicator) loadingIndicator.style.display = 'block';
+  if (loadingIndicator) loadingIndicator.classList.remove('is-hidden');
 }
 
 /**
  * Hide loading indicator
  */
 function hideLoading() {
-  if (loadingIndicator) loadingIndicator.style.display = 'none';
+  if (loadingIndicator) loadingIndicator.classList.add('is-hidden');
 }
 
 /**
@@ -295,7 +310,7 @@ function hideLoading() {
 function showError(message) {
   if (errorMessage) {
     errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
+    errorMessage.classList.remove('is-hidden');
   }
 }
 
@@ -306,9 +321,12 @@ function showError(message) {
  */
 function escapeHtml(str) {
   if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('\"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 // Initialize when DOM is loaded

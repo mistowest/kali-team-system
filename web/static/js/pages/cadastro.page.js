@@ -2,13 +2,14 @@
 
 import { register } from '../api/auth.js';
 import { setUser } from '../state/authStore.js';
-import { isAuthenticated, getUser } from '../state/authStore.js';
+import { isUserAuthenticated as isAuthenticated } from '../state/authStore.js';
 
 // DOM elements
 const registerForm = document.getElementById('register-form');
 const emailInput = document.getElementById('email');
 const passwordInput = document.getElementById('password');
 const confirmPasswordInput = document.getElementById('confirm-password');
+const websiteUrlInput = document.getElementById('website_url');
 const submitButton = document.getElementById('submit-button');
 const errorMessage = document.getElementById('error-message');
 const successMessage = document.getElementById('success-message');
@@ -57,8 +58,8 @@ async function handleRegister(e) {
     return;
   }
 
-  if (password.length < 6) {
-    showError('A senha deve ter pelo menos 6 caracteres');
+  if (password.length < 12) {
+    showError('A senha deve ter pelo menos 12 caracteres');
     return;
   }
 
@@ -67,7 +68,11 @@ async function handleRegister(e) {
 
   try {
     // Call registration API
-    const response = await register({ email, password });
+    const payload = { email, password };
+    if (websiteUrlInput && websiteUrlInput.value.trim()) {
+      payload.website_url = websiteUrlInput.value.trim();
+    }
+    const response = await register(payload);
 
     // Handle successful registration
     if (response.success) {
@@ -103,14 +108,18 @@ function setLoading(isLoading) {
   if (submitButton) {
     submitButton.disabled = isLoading;
     if (isLoading) {
-      submitButton.innerHTML = '<span class="spinner"></span> Criando conta...';
+      submitButton.replaceChildren();
+      const spinner = document.createElement('span');
+      spinner.className = 'spinner';
+      submitButton.appendChild(spinner);
+      submitButton.appendChild(document.createTextNode(' Criando conta...'));
     } else {
       submitButton.textContent = 'Criar Conta';
     }
   }
 
-  if (errorMessage) errorMessage.style.display = 'none';
-  if (successMessage) successMessage.style.display = 'none';
+  if (errorMessage) errorMessage.classList.add('is-hidden');
+  if (successMessage) successMessage.classList.add('is-hidden');
 }
 
 /**
@@ -120,9 +129,9 @@ function setLoading(isLoading) {
 function showError(message) {
   if (errorMessage) {
     errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
+    errorMessage.classList.remove('is-hidden');
   }
-  if (successMessage) successMessage.style.display = 'none';
+  if (successMessage) successMessage.classList.add('is-hidden');
 }
 
 /**
@@ -132,9 +141,9 @@ function showError(message) {
 function showSuccess(message) {
   if (successMessage) {
     successMessage.textContent = message;
-    successMessage.style.display = 'block';
+    successMessage.classList.remove('is-hidden');
   }
-  if (errorMessage) errorMessage.style.display = 'none';
+  if (errorMessage) errorMessage.classList.add('is-hidden');
 }
 
 /**
@@ -145,7 +154,7 @@ function validateForm() {
   const password = passwordInput ? passwordInput.value : '';
   const confirmPassword = confirmPasswordInput ? confirmPasswordInput.value : '';
 
-  const isValid = email && password && confirmPassword && password === confirmPassword && password.length >= 6;
+  const isValid = email && password && confirmPassword && password === confirmPassword && password.length >= 12;
 
   if (isValid) {
     setLoading(false); // Enable button if form is valid
@@ -154,21 +163,10 @@ function validateForm() {
   }
 
   // Hide messages when user starts typing
-  if (errorMessage) errorMessage.style.display = 'none';
-  if (successMessage) successMessage.style.display = 'none';
+  if (errorMessage) errorMessage.classList.add('is-hidden');
+  if (successMessage) successMessage.classList.add('is-hidden');
 }
 
-/**
- * Escape HTML to prevent XSS
- * @param {string} str - String to escape
- * @returns {string} Escaped string
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
 
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', initRegisterPage);

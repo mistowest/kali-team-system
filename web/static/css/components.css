@@ -232,7 +232,6 @@
   border: none;
   font-size: var(--text-lg);
   color: var(--color-text-muted);
-  text-muted);
   width: 30px;
   height: 30px;
   display: flex;
@@ -967,3 +966,6 @@
   color: var(--color-text-muted);
   margin-bottom: 2rem;
 }
+/* Utility visibility classes */
+.is-hidden { display: none !important; }
+.dashboard-loading-state { text-align: center; padding: 2rem; }

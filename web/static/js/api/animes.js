@@ -27,7 +27,7 @@ export async function getAnimes(params = {}) {
  * @returns {Promise<Object>} Normalized API response with anime data
  */
 export async function getAnime(animeId) {
-  const response = await apiFetch(`/api/v1/animes/${animeId}`);
+  const response = await apiFetch(`/api/v1/animes/${encodeURIComponent(animeId)}`);
   const payload = await response.json();
   return normalizeApiResponse(payload);
 }
@@ -54,7 +54,7 @@ export async function createAnime(animeData) {
  * @returns {Promise<Object>} Normalized API response with updated anime
  */
 export async function updateAnime(animeId, animeData) {
-  const response = await apiFetch(`/api/v1/animes/${animeId}`, {
+  const response = await apiFetch(`/api/v1/animes/${encodeURIComponent(animeId)}`, {
     method: 'PUT',
     body: JSON.stringify(animeData)
   });
@@ -69,7 +69,7 @@ export async function updateAnime(animeId, animeData) {
  * @returns {Promise<void>}
  */
 export async function deleteAnime(animeId) {
-  await apiFetch(`/api/v1/animes/${animeId}`, {
+  await apiFetch(`/api/v1/animes/${encodeURIComponent(animeId)}`, {
     method: 'DELETE'
   });
 }
@@ -82,7 +82,7 @@ export async function deleteAnime(animeId) {
  */
 export async function getAnimeEpisodes(animeId, params = {}) {
   const queryString = new URLSearchParams(params).toString();
-  const path = queryString ? `/api/v1/animes/${animeId}/episodes?${queryString}` : `/api/v1/animes/${animeId}/episodes`;
+  const path = queryString ? `/api/v1/animes/${encodeURIComponent(animeId)}/episodes?${queryString}` : `/api/v1/animes/${encodeURIComponent(animeId)}/episodes`;
 
   const response = await apiFetch(path);
   const payload = await response.json();

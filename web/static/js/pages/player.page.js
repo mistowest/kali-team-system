@@ -27,12 +27,13 @@ const loadingIndicator = document.getElementById('loading');
 const errorMessage = document.getElementById('error-message');
 const episodeTitleEl = document.getElementById('episode-title');
 const animeTitleEl = document.getElementById('anime-title');
+const commentSection = document.querySelector('comment-section');
 
 // State
 let currentEpisode = null;
 let isFullscreen = false;
 let isMiniPlayer = false;
-let currentSignedUrl = null;
+let currentStreamUrl = null;
 
 /**
  * Initialize the player page
@@ -59,22 +60,17 @@ async function initPlayerPage() {
       return;
     }
 
-    // Check if user can watch premium content
-    const user = getUser();
-    const canWatchPremium = user && user.tipo_plano === 'premium';
+    // Authorization is enforced by the server-side /watch and media endpoints.
 
-    if (currentEpisode.premium_only && !canWatchPremium) {
-      showError('Este episodio requer assinatura premium');
-      return;
-    }
-
-    // Get watch URL (signed URL)
+    // Get authenticated stream URL
     const watchResponse = await getWatchUrl(episodeId);
-    if (!watchResponse.success || !watchResponse.data || !watchResponse.data.signed_url) {
+    if (!watchResponse.success || !watchResponse.data || !watchResponse.data.stream_url) {
       throw new Error('Não foi possível obter URL de acesso');
     }
 
-    currentSignedUrl = watchResponse.data.signed_url;
+    currentStreamUrl = watchResponse.data.stream_url;
+
+    if (commentSection) commentSection.setAttribute('episode-id', String(episodeId));
 
     // Set up UI
     setupPlayerUI();
@@ -175,16 +171,16 @@ function setupEventListeners() {
  */
 function loadEpisodeInfo() {
   if (episodeTitleEl) episodeTitleEl.textContent = `Episódio ${currentEpisode.numero}`;
-  if (animeTitleEl) animeTitleEl.textContent = currentEpisode.anime_id; // In real app, we'd fetch anime title
+  if (animeTitleEl) animeTitleEl.textContent = currentEpisode.anime_titulo || 'Anime';
 }
 
 /**
  * Load video into player
  */
 function loadVideo() {
-  if (!currentSignedUrl) return;
+  if (!currentStreamUrl) return;
 
-  playerVideo.src = currentSignedUrl;
+  playerVideo.src = currentStreamUrl;
   playerVideo.load();
 }
 
@@ -337,13 +333,13 @@ function handleVolumeChange(e) {
  */
 function updateVolumeIcon(volume) {
   if (volume === 0 || playerVideo.muted) {
-    volumeBtn.innerHTML = '🔇'; // Mute
+    volumeBtn.textContent = '🔇'; // Mute
   } else if (volume < 0.3) {
-    volumeBtn.innerHTML = '🔈'; // Low
+    volumeBtn.textContent = '🔈'; // Low
   } else if (volume < 0.7) {
-    volumeBtn.innerHTML = '🔉'; // Medium
+    volumeBtn.textContent = '🔉'; // Medium
   } else {
-    volumeBtn.innerHTML = '🔊'; // High
+    volumeBtn.textContent = '🔊'; // High
   }
 }
 
@@ -366,7 +362,6 @@ function handleQualitySelect(e) {
   setQuality(quality);
   qualityBtn.textContent = quality.toUpperCase();
   qualityOptions.classList.remove('show');
-  // In a real implementation, we would change the video source based on quality
 }
 
 /**
@@ -422,7 +417,7 @@ function toggleMiniPlayer() {
  */
 function handleAuthChange() {
   const user = getUser();
-  const canWatchPremium = user && user.tipo_plano === 'premium';
+  const canWatchPremium = user && user.effective_plan === 'premium';
 
   if (currentEpisode.premium_only && !canWatchPremium) {
     // User no longer has access to this content
@@ -493,9 +488,9 @@ function handleKeyboardShortcuts(e) {
  */
 function updatePlayPauseButton(isPlaying) {
   if (isPlaying) {
-    playPauseBtn.innerHTML = '⏸️'; // Pause icon
+    playPauseBtn.textContent = '⏸️'; // Pause icon
   } else {
-    playPauseBtn.innerHTML = '▶️'; // Play icon
+    playPauseBtn.textContent = '▶️'; // Play icon
   }
 }
 
@@ -522,14 +517,14 @@ function formatTime(seconds) {
  * Show loading indicator
  */
 function showLoading() {
-  if (loadingIndicator) loadingIndicator.style.display = 'block';
+  if (loadingIndicator) loadingIndicator.classList.remove('is-hidden');
 }
 
 /**
  * Hide loading indicator
  */
 function hideLoading() {
-  if (loadingIndicator) loadingIndicator.style.display = 'none';
+  if (loadingIndicator) loadingIndicator.classList.add('is-hidden');
 }
 
 /**
@@ -539,7 +534,7 @@ function hideLoading() {
 function showError(message) {
   if (errorMessage) {
     errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
+    errorMessage.classList.remove('is-hidden');
   }
 }
 
@@ -548,12 +543,5 @@ function showError(message) {
  * @param {string} str - String to escape
  * @returns {string} Escaped string
  */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
-
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', initPlayerPage);

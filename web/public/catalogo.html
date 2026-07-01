@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="api-base" content="">
+    <title>CalangoTube - Catálogo</title>
+    <link rel="stylesheet" href="/static/css/tokens.css">
+    <link rel="stylesheet" href="/static/css/base.css">
+    <link rel="stylesheet" href="/static/css/components.css">
+    
+</head>
+<body>
+    <div id="app">
+        
+<div class="container">
+  <header class="page-header mb-5">
+    <h1 class="page-title">Catálogo</h1>
+    <p class="page-subtitle">Explore nossa coleção de animes</p>
+  </header>
+
+  <!-- Search and Filters -->
+  <section class="filters mb-5">
+    <form id="search-form" class="search-form">
+      <div class="form-group">
+        <input type="text" id="search-input" class="form-input" placeholder="Buscar animes...">
+      </div>
+      <div class="form-group">
+        <select id="category-select" class="form-select">
+          <option value="">Todos os Gêneros</option>
+          <!-- Options will be populated by JavaScript -->
+        </select>
+      </div>
+      <div class="form-group">
+        <select id="sort-select" class="form-select">
+          <option value="popular">Mais Populares</option>
+          <option value="newest">Novos Primeiros</option>
+          <option value="rating">Mejor Avaliados</option>
+          <option value="az">A-Z</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-outline">Buscar</button>
+    </form>
+  </section>
+
+  <!-- Results -->
+  <section class="results">
+    <div class="results-header mb-4">
+      <div id="results-count" class="results-count">0 animes encontrados</div>
+    </div>
+
+    <div id="loading" class="loading-indicator text-center is-hidden">
+      <div class="spinner"></div>
+      <p>Carregando animes...</p>
+    </div>
+
+    <div id="animes-grid" class="anime-grid"></div>
+
+    <div id="no-results" class="empty-state text-center is-hidden">
+      <div class="empty-state-icon">🔍</div>
+      <h3 class="empty-state-title">Nenhum anime encontrado</h3>
+      <p class="empty-state-description">Tente ajustar seus filtros de busca</p>
+    </div>
+  </section>
+
+  <!-- Pagination -->
+  <section class="pagination mt-5 is-hidden">
+    <div class="pagination-controls">
+      <button id="prev-page" class="btn btn-outline">← Anterior</button>
+      <div id="page-info" class="page-info">Página 1 de 1</div>
+      <button id="next-page" class="btn btn-outline">Próxima →</button>
+    </div>
+  </section>
+</div>
+
+    </div>
+
+    <!-- Global modal container -->
+    <div id="modal-container"></div>
+
+    <script type="module" src="/static/js/api/client.js"></script>
+    <script type="module" src="/static/js/api/auth.js"></script>
+    <script type="module" src="/static/js/api/animes.js"></script>
+    <script type="module" src="/static/js/api/episodes.js"></script>
+    <script type="module" src="/static/js/api/users.js"></script>
+    <script type="module" src="/static/js/utils/sanitize.js"></script>
+    <script type="module" src="/static/js/utils/format.js"></script>
+    <script type="module" src="/static/js/utils/dom.js"></script>
+    <script type="module" src="/static/js/utils/cookie.js"></script>
+    <script type="module" src="/static/js/state/authStore.js"></script>
+    <script type="module" src="/static/js/state/initAuth.js"></script>
+    <script type="module" src="/static/js/state/playerStore.js"></script>
+    <script type="module" src="/static/js/components/anime-card.js"></script>
+    <script type="module" src="/static/js/components/modal.js"></script>
+    <script type="module" src="/static/js/components/comment-section.js"></script>
+
+    
+<script type="module" src="/static/js/pages/catalogo.page.js"></script>
+
+</body>
+</html>

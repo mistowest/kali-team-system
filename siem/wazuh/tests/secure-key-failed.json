@@ -1,0 +1,1 @@
+{"app":"calangotube-web","event_type":"secure_key_access","severity":"high","client_addr":"198.51.100.42","score":80,"interpretation":"Invalid secure source access token","action_taken":"ip_blocked_temporary","details":{"status":"failed","reason":"invalid_signature","asset_path":"web/static/js/api/client.js"}}

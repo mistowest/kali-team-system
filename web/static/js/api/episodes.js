@@ -1,4 +1,12 @@
 import apiFetch from './client.js';
+
+function normalizeApiResponse(payload) {
+  if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'data')) {
+    return payload;
+  }
+  return { success: true, data: payload };
+}
+
 // Episode API functions
 
 /**
@@ -11,7 +19,7 @@ export async function getEpisodes(params = {}) {
   const path = queryString ? `/api/v1/episodes?${queryString}` : '/api/v1/episodes';
 
   const response = await apiFetch(path);
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -20,8 +28,8 @@ export async function getEpisodes(params = {}) {
  * @returns {Promise<Object>} Episode data
  */
 export async function getEpisode(episodeId) {
-  const response = await apiFetch(`/api/v1/episodes/${episodeId}`);
-  return response.json();
+  const response = await apiFetch(`/api/v1/episodes/${encodeURIComponent(episodeId)}`);
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -35,7 +43,7 @@ export async function createEpisode(episodeData) {
     body: JSON.stringify(episodeData)
   });
 
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -45,12 +53,12 @@ export async function createEpisode(episodeData) {
  * @returns {Promise<Object>} Updated episode
  */
 export async function updateEpisode(episodeId, episodeData) {
-  const response = await apiFetch(`/api/v1/episodes/${episodeId}`, {
+  const response = await apiFetch(`/api/v1/episodes/${encodeURIComponent(episodeId)}`, {
     method: 'PUT',
     body: JSON.stringify(episodeData)
   });
 
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -59,7 +67,7 @@ export async function updateEpisode(episodeId, episodeData) {
  * @returns {Promise<void>}
  */
 export async function deleteEpisode(episodeId) {
-  await apiFetch(`/api/v1/episodes/${episodeId}`, {
+  await apiFetch(`/api/v1/episodes/${encodeURIComponent(episodeId)}`, {
     method: 'DELETE'
   });
 }
@@ -70,8 +78,8 @@ export async function deleteEpisode(episodeId) {
  * @returns {Promise<Object>} Signed URL and expiration
  */
 export async function getWatchUrl(episodeId) {
-  const response = await apiFetch(`/api/v1/episodes/${episodeId}/watch`);
-  return response.json();
+  const response = await apiFetch(`/api/v1/episodes/${encodeURIComponent(episodeId)}/watch`);
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -82,10 +90,10 @@ export async function getWatchUrl(episodeId) {
  */
 export async function getEpisodeComments(episodeId, params = {}) {
   const queryString = new URLSearchParams(params).toString();
-  const path = queryString ? `/api/v1/episodes/${episodeId}/comments?${queryString}` : `/api/v1/episodes/${episodeId}/comments`;
+  const path = queryString ? `/api/v1/comments/${encodeURIComponent(episodeId)}?${queryString}` : `/api/v1/comments/${encodeURIComponent(episodeId)}`;
 
   const response = await apiFetch(path);
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -95,12 +103,12 @@ export async function getEpisodeComments(episodeId, params = {}) {
  * @returns {Promise<Object>} Created comment
  */
 export async function postEpisodeComment(episodeId, commentData) {
-  const response = await apiFetch(`/api/v1/episodes/${episodeId}/comments`, {
+  const response = await apiFetch(`/api/v1/comments/${encodeURIComponent(episodeId)}`, {
     method: 'POST',
     body: JSON.stringify(commentData)
   });
 
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -113,7 +121,7 @@ export async function getFreeEpisodes(params = {}) {
   const path = queryString ? `/api/v1/episodes/free?${queryString}` : '/api/v1/episodes/free';
 
   const response = await apiFetch(path);
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }
 
 /**
@@ -126,5 +134,5 @@ export async function getPremiumEpisodes(params = {}) {
   const path = queryString ? `/api/v1/episodes/premium?${queryString}` : '/api/v1/episodes/premium';
 
   const response = await apiFetch(path);
-  return response.json();
+  return normalizeApiResponse(await response.json());
 }

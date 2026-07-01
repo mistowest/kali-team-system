@@ -2,7 +2,7 @@
 
 import { login } from '../api/auth.js';
 import { setUser } from '../state/authStore.js';
-import { isAuthenticated, getUser } from '../state/authStore.js';
+import { isUserAuthenticated as isAuthenticated } from '../state/authStore.js';
 
 // DOM elements
 const loginForm = document.getElementById('login-form');
@@ -12,6 +12,7 @@ const submitButton = document.getElementById('submit-button');
 const errorMessage = document.getElementById('error-message');
 const successMessage = document.getElementById('success-message');
 const rememberMeCheckbox = document.getElementById('remember-me');
+const websiteUrlInput = document.getElementById('website_url');
 
 /**
  * Initialize the login page
@@ -44,6 +45,7 @@ async function handleLogin(e) {
   const email = emailInput.value.trim();
   const password = passwordInput.value;
   const rememberMe = rememberMeCheckbox ? rememberMeCheckbox.checked : false;
+  const websiteUrl = websiteUrlInput ? websiteUrlInput.value.trim() : '';
 
   // Validate
   if (!email || !password) {
@@ -56,7 +58,9 @@ async function handleLogin(e) {
 
   try {
     // Call login API
-    const response = await login({ email, password });
+    const payload = { email, password };
+    if (websiteUrl) payload.website_url = websiteUrl;
+    const response = await login(payload);
 
     // Handle successful login
     if (response.success) {
@@ -89,14 +93,18 @@ function setLoading(isLoading) {
   if (submitButton) {
     submitButton.disabled = isLoading;
     if (isLoading) {
-      submitButton.innerHTML = '<span class="spinner"></span> Entrando...';
+      submitButton.replaceChildren();
+      const spinner = document.createElement('span');
+      spinner.className = 'spinner';
+      submitButton.appendChild(spinner);
+      submitButton.appendChild(document.createTextNode(' Entrando...'));
     } else {
       submitButton.textContent = 'Entrar';
     }
   }
 
-  if (errorMessage) errorMessage.style.display = 'none';
-  if (successMessage) successMessage.style.display = 'none';
+  if (errorMessage) errorMessage.classList.add('is-hidden');
+  if (successMessage) successMessage.classList.add('is-hidden');
 }
 
 /**
@@ -106,9 +114,9 @@ function setLoading(isLoading) {
 function showError(message) {
   if (errorMessage) {
     errorMessage.textContent = message;
-    errorMessage.style.display = 'block';
+    errorMessage.classList.remove('is-hidden');
   }
-  if (successMessage) successMessage.style.display = 'none';
+  if (successMessage) successMessage.classList.add('is-hidden');
 }
 
 /**
@@ -118,9 +126,9 @@ function showError(message) {
 function showSuccess(message) {
   if (successMessage) {
     successMessage.textContent = message;
-    successMessage.style.display = 'block';
+    successMessage.classList.remove('is-hidden');
   }
-  if (errorMessage) errorMessage.style.display = 'none';
+  if (errorMessage) errorMessage.classList.add('is-hidden');
 }
 
 /**
@@ -137,21 +145,10 @@ function validateForm() {
   }
 
   // Hide messages when user starts typing
-  if (errorMessage) errorMessage.style.display = 'none';
-  if (successMessage) successMessage.style.display = 'none';
+  if (errorMessage) errorMessage.classList.add('is-hidden');
+  if (successMessage) successMessage.classList.add('is-hidden');
 }
 
-/**
- * Escape HTML to prevent XSS
- * @param {string} str - String to escape
- * @returns {string} Escaped string
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
 
 // Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', initLoginPage);

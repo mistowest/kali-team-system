@@ -1,9 +1,8 @@
 // Catalog page - Browse and search animes
 
 import { getAnimes } from '../api/animes.js';
-import { getUser, isUserAuthenticated } from '../state/authStore.js';
+import { clearElement, createElement } from '../utils/dom.js';
 
-// DOM elements
 const searchForm = document.getElementById('search-form');
 const searchInput = document.getElementById('search-input');
 const categorySelect = document.getElementById('category-select');
@@ -16,9 +15,8 @@ const prevPageBtn = document.getElementById('prev-page');
 const nextPageBtn = document.getElementById('next-page');
 const pageInfo = document.getElementById('page-info');
 
-// State
 let currentPage = 1;
-let limit = 20;
+const limit = 20;
 let totalPages = 1;
 let currentAnimes = [];
 let currentFilters = {
@@ -27,7 +25,6 @@ let currentFilters = {
   sort: 'popular'
 };
 
-// Categories (would ideally come from API)
 const categories = [
   { id: '', name: 'Todos os Gêneros' },
   { id: 'action', name: 'Ação' },
@@ -45,133 +42,60 @@ const categories = [
   { id: 'thriller', name: 'Thriller' }
 ];
 
-/**
- * Initialize the catalog page
- */
 function initCatalogPage() {
-  // Populate category select
   populateCategorySelect();
-
-  // Set up event listeners
-  if (searchForm) {
-    searchForm.addEventListener('submit', handleSearch);
-  }
-
-  if (categorySelect) {
-    categorySelect.addEventListener('change', handleFilterChange);
-  }
-
-  if (sortSelect) {
-    sortSelect.addEventListener('change', handleFilterChange);
-  }
-
-  if (prevPageBtn) {
-    prevPageBtn.addEventListener('click', () => {
-      if (currentPage > 1) {
-        currentPage--;
-        loadAnimes();
-      }
-    });
-  }
-
-  if (nextPageBtn) {
-    nextPageBtn.addEventListener('click', () => {
-      if (currentPage < totalPages) {
-        currentPage++;
-        loadAnimes();
-      }
-    });
-  }
-
-  // Load initial animes
+  if (searchForm) searchForm.addEventListener('submit', handleSearch);
+  if (searchInput) searchInput.addEventListener('input', () => { currentFilters.search = searchInput.value.trim(); });
+  if (categorySelect) categorySelect.addEventListener('change', handleFilterChange);
+  if (sortSelect) sortSelect.addEventListener('change', handleFilterChange);
+  if (prevPageBtn) prevPageBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage -= 1; loadAnimes(); } });
+  if (nextPageBtn) nextPageBtn.addEventListener('click', () => { if (currentPage < totalPages) { currentPage += 1; loadAnimes(); } });
   loadAnimes();
 }
 
-/**
- * Populate category dropdown
- */
 function populateCategorySelect() {
   if (!categorySelect) return;
-
-  categorySelect.innerHTML = categories.map(cat => `
-    <option value="${cat.id}">${cat.name}</option>
-  `).join('');
+  clearElement(categorySelect);
+  for (const category of categories) {
+    const option = createElement('option', { text: category.name, attrs: { value: category.id } });
+    categorySelect.appendChild(option);
+  }
 }
 
-/**
- * Handle form submission (search)
- * @param {Event} e - Form submit event
- */
 function handleSearch(e) {
   e.preventDefault();
-  currentPage = 1; // Reset to first page on new search
+  currentFilters.search = searchInput ? searchInput.value.trim() : '';
+  currentPage = 1;
   loadAnimes();
 }
 
-/**
- * Handle filter changes (category, sort)
- */
 function handleFilterChange() {
-  currentPage = 1; // Reset to first page on filter change
+  currentFilters.category = categorySelect ? categorySelect.value : '';
+  currentFilters.sort = sortSelect ? sortSelect.value : 'popular';
+  currentPage = 1;
   loadAnimes();
 }
 
-/**
- * Load animes based on current filters and page
- */
 async function loadAnimes() {
   showLoading();
-
   try {
-    // Build query parameters
-    const params = {
-      skip: (currentPage - 1) * limit,
-      limit: limit
-    };
+    const params = { skip: (currentPage - 1) * limit, limit };
+    if (currentFilters.sort) params.sort = currentFilters.sort;
 
-    // Add search if provided
-    if (currentFilters.search) {
-      // Assuming the API supports search via titulo parameter
-      // This would need to be implemented in the backend
-      // For now, we'll filter client-side as a placeholder
-    }
-
-    // Add category filter (would need backend support)
-    // Add sort parameter
-    if (currentFilters.sort) {
-      params.sort = currentFilters.sort;
-    }
-
-    // Fetch animes
     const response = await getAnimes(params);
-    const data = response.data || [];
-
-    // Apply client-side filters as placeholder
+    const data = Array.isArray(response.data) ? response.data : [];
     let filteredAnimes = data;
 
-    // Apply search filter
     if (currentFilters.search) {
       const searchTerm = currentFilters.search.toLowerCase();
-      filteredAnimes = filteredAnimes.filter(anime =>
-        anime.titulo.toLowerCase().includes(searchTerm)
-      );
+      filteredAnimes = filteredAnimes.filter((anime) => String(anime.titulo || '').toLowerCase().includes(searchTerm));
     }
 
-    // Apply category filter (placeholder - would need backend support)
-    // In real implementation, this would be done via API
-
-    // Update state
     currentAnimes = filteredAnimes;
-
-    // Calculate total pages (placeholder)
-    // In real implementation, this would come from API response
     totalPages = Math.max(1, Math.ceil(data.length / limit));
-
-    // Render results
     renderAnimes();
     updatePagination();
     updateResultsCount();
-
   } catch (error) {
     console.error('Error loading animes:', error);
     showError('Erro ao carregar animes');
@@ -180,100 +104,52 @@ async function loadAnimes() {
   }
 }
 
-/**
- * Render animes grid
- */
+function createAnimeCard(anime) {
+  const card = document.createElement('anime-card');
+  card.setAttribute('titulo', String(anime.titulo || ''));
+  card.setAttribute('capa-url', String(anime.capa_url || '/media/default-cover.png'));
+  card.setAttribute('anime-id', String(anime.id || ''));
+  if (anime.premium_only) card.setAttribute('premium', '');
+  card.addEventListener('anime-select', (e) => {
+    const animeId = e.detail?.animeId;
+    if (animeId) window.location.href = `/anime/${encodeURIComponent(animeId)}`;
+  });
+  return card;
+}
+
 function renderAnimes() {
   if (!animesGrid) return;
+  clearElement(animesGrid);
 
   if (currentAnimes.length === 0) {
-    animesGrid.innerHTML = '<p class="text-center">Nenhum anime encontrado</p>';
-    noResults.style.display = 'block';
+    animesGrid.appendChild(createElement('p', { className: 'text-center', text: 'Nenhum anime encontrado' }));
+    if (noResults) noResults.classList.remove('is-hidden');
     return;
   }
 
-  noResults.style.display = 'none';
-
-  animesGrid.innerHTML = currentAnimes.map(anime => `
-    <anime-card
-      titulo="${escapeHtml(anime.titulo)}"
-      capa-url="${escapeHtml(anime.capa_url || '/media/default-cover.png')}"
-      ${anime.premium_only ? 'premium' : ''}
-      anime-id="${anime.id}"
-    ></anime-card>
-  `).join('');
-
-  // Add click listeners to anime cards
-  const cards = animesGrid.querySelectorAll('anime-card');
-  cards.forEach(card => {
-    card.addEventListener('anime-select', (e) => {
-      const animeId = e.detail.animeId;
-      window.location.href = `/anime/${animeId}`;
-    });
-  });
+  if (noResults) noResults.classList.add('is-hidden');
+  for (const anime of currentAnimes) {
+    animesGrid.appendChild(createAnimeCard(anime));
+  }
 }
 
-/**
- * Update pagination controls
- */
 function updatePagination() {
-  if (pageInfo) {
-    pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
-  }
-
-  if (prevPageBtn) {
-    prevPageBtn.disabled = currentPage <= 1;
-  }
-
-  if (nextPageBtn) {
-    nextPageBtn.disabled = currentPage >= totalPages;
-  }
+  if (pageInfo) pageInfo.textContent = `Página ${currentPage} de ${totalPages}`;
+  if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
+  if (nextPageBtn) nextPageBtn.disabled = currentPage >= totalPages;
 }
 
-/**
- * Update results count
- */
 function updateResultsCount() {
-  if (resultsCount) {
-    resultsCount.textContent = `${currentAnimes.length} animes encontrados`;
-  }
+  if (resultsCount) resultsCount.textContent = `${currentAnimes.length} animes encontrados`;
 }
 
-/**
- * Show loading indicator
- */
-function showLoading() {
-  if (loadingIndicator) loadingIndicator.style.display = 'block';
-}
+function showLoading() { if (loadingIndicator) loadingIndicator.classList.remove('is-hidden'); }
+function hideLoading() { if (loadingIndicator) loadingIndicator.classList.add('is-hidden'); }
 
-/**
- * Hide loading indicator
- */
-function hideLoading() {
-  if (loadingIndicator) loadingIndicator.style.display = 'none';
-}
-
-/**
- * Show error message
- * @param {string} message - Error message to show
- */
 function showError(message) {
-  if (animesGrid) {
-    animesGrid.innerHTML = `<p class="error-message text-center">${escapeHtml(message)}</p>`;
-  }
+  if (!animesGrid) return;
+  clearElement(animesGrid);
+  animesGrid.appendChild(createElement('p', { className: 'error-message text-center', text: message }));
 }
 
-/**
- * Escape HTML to prevent XSS
- * @param {string} str - String to escape
- * @returns {string} Escaped string
- */
-function escapeHtml(str) {
-  if (!str) return '';
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-// Initialize when DOM is loaded
 document.addEventListener('DOMContentLoaded', initCatalogPage);

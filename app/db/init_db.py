@@ -1,7 +1,8 @@
-"""Initialize local Docker database tables and default roles.
+"""Local development database bootstrap.
 
-The project does not ship Alembic version files, so `alembic upgrade head` is a no-op.
-This module creates the schemas/tables from SQLAlchemy metadata and seeds baseline RBAC roles.
+Production schema management must use Alembic migrations. This helper is kept
+only for lightweight local/test bootstrapping where running migrations is not
+part of the startup path.
 """
 import asyncio
 
@@ -22,6 +23,7 @@ DEFAULT_ROLES = {
 
 
 async def init_db() -> None:
+    """Create local tables and seed RBAC roles for development/test only."""
     async with engine.begin() as conn:
         await conn.execute(text("CREATE SCHEMA IF NOT EXISTS app_audit"))
         await conn.run_sync(Base.metadata.create_all)
