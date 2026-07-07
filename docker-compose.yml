@@ -157,8 +157,11 @@ services:
       dockerfile: Dockerfile
       args:
         NGINX_IMAGE: ${NGINX_IMAGE:?set a digest-pinned NGINX_IMAGE, e.g. nginx:1.29.3-alpine@sha256:<digest>}
-    ports:
-      - "127.0.0.1:4321:80"
+  #  ports:
+  #    - "127.0.0.1:4321:80"
+    expose:
+      - "80"
+  
     depends_on:
       - api
     networks:
